@@ -57,13 +57,17 @@ pub(crate) fn install(
         .stderr(Stdio::piped())
         .spawn()?;
 
-    let report: Report = Arc::new(report);
+    let output = Output {
+        log,
+        report: Arc::new(report),
+        last_error: Arc::new(Mutex::new(None)),
+    };
     let mut readers = Vec::new();
     if let Some(stdout) = child.stdout.take() {
-        readers.push(forward("uv-stdout", stdout, &log, &report)?);
+        readers.push(output.follow("uv-stdout", stdout)?);
     }
     if let Some(stderr) = child.stderr.take() {
-        readers.push(forward("uv-stderr", stderr, &log, &report)?);
+        readers.push(output.follow("uv-stderr", stderr)?);
     }
 
     let status = child.wait()?;
@@ -75,28 +79,46 @@ pub(crate) fn install(
     if status.success() {
         Ok(())
     } else {
-        Err(Error::Install(status))
+        let reason = output
+            .last_error
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        Err(Error::Install { status, reason })
     }
 }
 
-type Report = Arc<dyn Fn(String) + Send + Sync>;
+/// uv explains a failure on a line of its own that starts like this.
+const UV_ERROR: &str = "error: ";
 
-/// Writes each line uv prints to the log, and reports it.
-fn forward(
-    name: &str,
-    stream: impl Read + Send + 'static,
-    log: &Arc<Mutex<File>>,
-    report: &Report,
-) -> std::io::Result<JoinHandle<std::io::Result<()>>> {
-    let log = Arc::clone(log);
-    let report = Arc::clone(report);
-    process::follow_lines(name, stream, move |line| {
-        let mut file = log.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Err(error) = writeln!(file, "{line}") {
-            tracing::warn!(%error, "could not write the installation log");
-        }
-        report(line);
-    })
+/// Where what uv prints goes: the log, the interface, and the last error it explained.
+struct Output {
+    log: Arc<Mutex<File>>,
+    report: Arc<dyn Fn(String) + Send + Sync>,
+    last_error: Arc<Mutex<Option<String>>>,
+}
+
+impl Output {
+    fn follow(
+        &self,
+        name: &str,
+        stream: impl Read + Send + 'static,
+    ) -> std::io::Result<JoinHandle<std::io::Result<()>>> {
+        let log = Arc::clone(&self.log);
+        let report = Arc::clone(&self.report);
+        let last_error = Arc::clone(&self.last_error);
+        process::follow_lines(name, stream, move |line| {
+            let mut file = log.lock().unwrap_or_else(PoisonError::into_inner);
+            if let Err(error) = writeln!(file, "{line}") {
+                tracing::warn!(%error, "could not write the installation log");
+            }
+            if let Some(reason) = line.strip_prefix(UV_ERROR) {
+                *last_error.lock().unwrap_or_else(PoisonError::into_inner) =
+                    Some(reason.to_owned());
+            }
+            report(line);
+        })
+    }
 }
 
 fn copy_folder(from: &Path, to: &Path) -> Result<()> {

@@ -20,8 +20,12 @@ pub(crate) enum Error {
     Checksum { url: &'static str, actual: String },
     #[error("could not unpack uv: {0}")]
     Unpack(String),
-    #[error("installing the engine failed ({0}); its log has the details")]
-    Install(std::process::ExitStatus),
+    #[error("installing the engine failed: {}", install_reason(*.status, .reason.as_deref()))]
+    Install {
+        status: std::process::ExitStatus,
+        /// uv's own explanation, when it gave one.
+        reason: Option<String>,
+    },
     #[error("{0} stopped unexpectedly")]
     Thread(&'static str),
     #[error("the engine is not running")]
@@ -36,6 +40,13 @@ pub(crate) enum Error {
 }
 
 pub(crate) type Result<T> = std::result::Result<T, Error>;
+
+fn install_reason(status: std::process::ExitStatus, reason: Option<&str>) -> String {
+    reason.map_or_else(
+        || format!("uv stopped ({status}); the installation log has the details"),
+        str::to_owned,
+    )
+}
 
 /// Commands report failures to the interface as their message alone.
 impl Serialize for Error {
