@@ -4,9 +4,11 @@
 
 A gallery and a desktop atelier for the dreamlike images of **VQGAN+CLIP**, the text-to-image technique that, in 2021, turned a few words into melting landscapes, repeated eyes and impossible architecture.
 
-Hypnagogia keeps that technique alive exactly as it was: the same models, the same optimization loop, the same augmentations. The website shows a curated collection and explains, step by step, how these images come to be. The desktop app (the Atelier) lets anyone dream their own on their own computer.
+Hypnagogia keeps that technique alive exactly as it was: the same models, the same optimization loop, the same augmentations. The website shows a curated collection and explains, step by step, how these images come to be. The Atelier lets anyone dream their own: on their own computer, or in Google Colab for those without a graphics card.
 
-> **Status:** the dream engine works. The website and the Atelier are next.
+[![Open the Atelier in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/felipolis/hypnagogia/blob/main/engine/notebooks/atelier.ipynb)
+
+> **Status:** the dream engine works and the Colab notebooks are ready to try. The website and the desktop Atelier are next.
 
 ## The engine
 
@@ -50,6 +52,23 @@ Measured with ImageNet 16384 on a laptop RTX 5060. The larger CLIPs judge bigger
 
 The list lives in [`engine/src/hypnagogia_engine/catalog.json`](engine/src/hypnagogia_engine/catalog.json).
 
+### In Colab
+
+[`engine/notebooks/atelier.ipynb`](https://colab.research.google.com/github/felipolis/hypnagogia/blob/main/engine/notebooks/atelier.ipynb) installs the engine from this repository and dreams on Colab's GPU, showing the image as it forms, with the same models and settings as everywhere else. The large CLIPs need more than 8 GB of GPU memory; Colab's paid GPUs, such as the A100, have plenty.
+
+## The collection
+
+The gallery's works are dreamed from the recipes in `collection/recipes/`, one folder per room (the rooms are described in `collection/rooms.json`). Each recipe is a dream's full settings, seed included, so the collection can be dreamed again:
+
+```sh
+cd engine
+uv run hypnagogia batch ../collection/recipes --out ../collection/.masters
+cd ..
+node tools/collection/publish.ts      # needs ffmpeg
+```
+
+`batch` skips the dreams already made, so it can stop and resume. `engine/notebooks/collection.ipynb` does the same on a large Colab GPU and keeps the masters in Google Drive. `publish.ts` turns the full-quality masters, which stay out of git, into the small H.264 videos and WebP images in `collection/media/` that the website serves.
+
 ## Development
 
 Requirements: [Node.js](https://nodejs.org) 22.23 or newer, [pnpm](https://pnpm.io) 12 and [uv](https://docs.astral.sh/uv/).
@@ -78,11 +97,15 @@ engine/                 The dream engine (Python)
     vqgan/              VQGAN's encoder, decoder and codebooks, and loading the published checkpoints
     dreaming/           Prompts, cutouts and the optimization loop
     catalog.json        Every model a dream can use, with its pinned downloads
+  notebooks/            The Atelier for Colab, and the notebook that dreams the collection there
   LICENSES/             Licenses of the code the engine ports
 packages/
   releases/             What each release file is and who it is for
+collection/             The gallery: its rooms, the recipe of every work and their web media
 brand/                  The artwork: the app icon, made in Google Flow
-tools/release/          The script that writes the download guide into each release
+tools/
+  collection/           Turns the dreamed masters into the website's media
+  release/              Writes the download guide into each release
 ```
 
 ## Credits
