@@ -1,0 +1,37 @@
+[
+  {
+    "id": "melting-horizons",
+    "name": "Melting Horizons",
+    "description": "Landscapes that never settle: skies that pour, seas that fold, islands that drift on clouds."
+  },
+  {
+    "id": "impossible-architecture",
+    "name": "Impossible Architecture",
+    "description": "Cathedrals, libraries and cities that could only be built in a dream."
+  },
+  {
+    "id": "portraits-of-no-one",
+    "name": "Portraits of No One",
+    "description": "Faces and figures that belong to nobody, made of flowers, moss and stained glass."
+  },
+  {
+    "id": "strange-creatures",
+    "name": "Strange Creatures",
+    "description": "Owls, whales and dragons, the way a model trained on millions of animal photos remembers them."
+  },
+  {
+    "id": "trending-on-artstation",
+    "name": "Trending on ArtStation",
+    "description": "One lighthouse, one seed, and the magic words people added to every prompt in 2021."
+  },
+  {
+    "id": "painted-after",
+    "name": "Painted After",
+    "description": "Famous painters, asked to paint things they never saw."
+  },
+  {
+    "id": "comparison",
+    "name": "The Comparison Room",
+    "description": "The same prompt and the same seed, painted by every VQGAN and judged by every CLIP."
+  }
+]

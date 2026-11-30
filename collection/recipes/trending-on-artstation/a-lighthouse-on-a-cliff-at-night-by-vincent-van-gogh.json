@@ -1,0 +1,14 @@
+{
+  "prompts": ["a lighthouse on a cliff at night by Vincent van Gogh"],
+  "vqgan": "imagenet-16384",
+  "perceptor": "vit-b-32",
+  "width": 512,
+  "height": 288,
+  "iterations": 300,
+  "stepSize": 0.1,
+  "cutouts": 64,
+  "cutPower": 1,
+  "seed": 2021,
+  "initImage": null,
+  "initWeight": 0
+}

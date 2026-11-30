@@ -29,3 +29,6 @@ engine/output/
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+# The collection's full-quality dreams; the website serves the copies in collection/media
+collection/.masters/

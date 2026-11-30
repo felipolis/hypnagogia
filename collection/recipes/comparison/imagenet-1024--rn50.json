@@ -1,0 +1,14 @@
+{
+  "prompts": ["a lighthouse in a sea of clouds"],
+  "vqgan": "imagenet-1024",
+  "perceptor": "rn50",
+  "width": 256,
+  "height": 256,
+  "iterations": 300,
+  "stepSize": 0.1,
+  "cutouts": 64,
+  "cutPower": 1.0,
+  "seed": 7,
+  "initImage": null,
+  "initWeight": 0.0
+}
