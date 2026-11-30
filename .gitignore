@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.venv/
+
+# Build output
+dist/
+.astro/
+.wrangler/
+
+# Logs and caches
+*.log
+.eslintcache
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# What the engine downloads and draws while working
+engine/.cache/
+engine/output/
+
+# Environment
+.env
+.env.*
+
+# Editors and operating systems
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

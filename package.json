@@ -1,0 +1,30 @@
+{
+  "name": "hypnagogia",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A gallery and a desktop atelier for the dreamlike images of VQGAN+CLIP.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "check": "pnpm --recursive run check && tsc --project tools/tsconfig.json",
+    "test": "pnpm --recursive run test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.14.0",
+    "jiti": "^2.7.0",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.74.0"
+  }
+}

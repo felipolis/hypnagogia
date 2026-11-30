@@ -1,0 +1,8 @@
+# Generated or owned by other tools
+pnpm-lock.yaml
+dist/
+.astro/
+.wrangler/
+# The engine is Python, formatted by Ruff.
+engine/
+*.md
