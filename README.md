@@ -21,7 +21,7 @@ uv run hypnagogia dream "a lighthouse in a sea of clouds | fog:-0.5" --seed 7 --
 
 A dream is saved as `dream.png`, `dream.mp4` and `recipe.json`, the settings that made it. Models are downloaded on first use, checked against pinned SHA-256 checksums, and kept in your user data folder (`--models` changes where).
 
-With the default models, a laptop RTX 5060 (8 GB) dreams 400x400 at about 1.8 iterations per second, so the default 300 iterations take about three minutes, and needs 6.3 GB of GPU memory. Larger sizes need more memory: 256x256 needs 4.2 GB.
+With the default models, a laptop RTX 5060 (8 GB) dreams 400x400 at about 1.8 iterations per second, so the default 300 iterations take about three minutes, and needs 6.3 GB of GPU memory. Memory grows with the size: 256x256 needs 4.2 GB.
 
 Prompts follow the 2021 notebooks' syntax: separate them with `|`, and end one with `:weight` (negative to steer away from it) and `:stop`. Every other setting has a flag; `uv run hypnagogia dream --help` lists them.
 
