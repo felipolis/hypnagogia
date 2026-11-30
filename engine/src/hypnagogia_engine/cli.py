@@ -3,6 +3,7 @@
 hypnagogia models
 hypnagogia dream "a lighthouse in a sea of clouds | fog:-0.5" --seed 7 --out dreams/lighthouse
 hypnagogia batch recipes/ --out dreams/
+hypnagogia serve
 """
 
 import argparse
@@ -24,6 +25,7 @@ from hypnagogia_engine.dreaming.settings import (
     DreamSettings,
 )
 from hypnagogia_engine.recording import RECIPE_NAME, Recorder
+from hypnagogia_engine.service import serve
 from hypnagogia_engine.store import ModelStore
 
 APP_NAME = "Hypnagogia"
@@ -80,7 +82,16 @@ def _parser() -> argparse.ArgumentParser:
     batch.add_argument(
         "--out", type=Path, required=True, help="where the dreams go, laid out like the recipes"
     )
+
+    service = commands.add_parser(
+        "serve", help="take dream requests as JSON lines on standard input (for the Atelier)"
+    )
+    service.set_defaults(handler=_serve)
     return parser
+
+
+def _serve(_arguments: argparse.Namespace, store: ModelStore) -> None:
+    serve(store.root)
 
 
 def _list_models(_arguments: argparse.Namespace, store: ModelStore) -> None:
