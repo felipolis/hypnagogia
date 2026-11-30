@@ -6,9 +6,11 @@ A gallery and a desktop atelier for the dreamlike images of **VQGAN+CLIP**, the 
 
 Hypnagogia keeps that technique alive exactly as it was: the same models, the same optimization loop, the same augmentations. The website shows a curated collection and explains, step by step, how these images come to be. The Atelier lets anyone dream their own: on their own computer, or in Google Colab for those without a graphics card.
 
-[![Open the Atelier in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/felipolis/hypnagogia/blob/main/engine/notebooks/atelier.ipynb)
+<p align="center"><img src="docs/media/website.webp" alt="The website opens on a dream forming behind the words: Dreams from a few words" width="800"></p>
 
-> **Status:** the dream engine, the Colab notebooks and the website are ready. The desktop Atelier is built and waiting for its first release.
+[Download the Atelier](https://github.com/felipolis/hypnagogia/releases/latest) for Windows, macOS or Linux, or dream in your browser:
+
+[![Open the Atelier in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/felipolis/hypnagogia/blob/main/engine/notebooks/atelier.ipynb)
 
 ## The engine
 
@@ -68,6 +70,8 @@ pnpm --filter @hypnagogia/site build    # into apps/site/dist
 `packages/design/` is the design system the website and the Atelier share: colours taken from the app icon, type, spacing, motion and layout tokens (`tokens.css`), and the base styles (`base.css`). Icons are [Font Awesome Free](https://fontawesome.com), drawn as inline SVG at build time.
 
 ## The Atelier
+
+<p align="center"><img src="docs/media/atelier.webp" alt="The Atelier: an owl with galaxies for eyes, just dreamed, beside the lab's settings" width="800"></p>
 
 `apps/desktop/` is the desktop Atelier, a [Tauri](https://tauri.app) app with a Svelte interface, for Windows, macOS and Linux. Its installer stays small: on the first run it downloads [uv](https://docs.astral.sh/uv/) (checked against a pinned SHA-256), and uv installs Python and the engine with exactly the versions of `engine/uv.lock` into the user's local data folder (`Hypnagogia`, the same folder the engine's command line uses, so models are shared).
 
@@ -132,6 +136,7 @@ packages/
   releases/             What each release file is and who it is for
 collection/             The gallery: its rooms, the recipe of every work and their web media
 brand/                  The artwork: the app icon, made in Google Flow
+docs/media/             The screenshots in this README
 tools/
   collection/           Turns the dreamed masters into the website's media
   release/              Writes the download guide into each release
