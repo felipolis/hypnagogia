@@ -3,30 +3,20 @@ import { FEATURED, getWorks } from '../collection/featured';
 import { getRooms } from '../collection/gallery';
 import Page from '../layouts/Page.astro';
 import Hero from '../sections/Hero.astro';
-import Ideas from '../sections/Ideas.astro';
 import Invitation from '../sections/Invitation.astro';
-import Mural from '../sections/Mural.astro';
 import Rooms from '../sections/Rooms.astro';
 
-/** The Comparison Room is one prompt many times over; the mural shows the dreams themselves. */
+/** The Comparison Room is one lighthouse many times over: it belongs to How it works. */
 const COMPARISON_ROOM = 'comparison';
 
-const rooms = await getRooms();
+const rooms = (await getRooms()).filter((room) => room.id !== COMPARISON_ROOM);
 const featured = await getWorks(FEATURED);
-// Dealt one room at a time, so neighbours on the mural come from different rooms.
-const dreamRooms = rooms.filter((room) => room.id !== COMPARISON_ROOM);
-const longest = Math.max(...dreamRooms.map((room) => room.works.length));
-const mural = Array.from({ length: longest }, (_, index) =>
-  dreamRooms.flatMap((room) => room.works.slice(index, index + 1)),
-).flat();
 ---
 
 <Page>
   <div class="home">
     <Hero works={featured} />
-    <Mural works={mural} />
     <Rooms rooms={rooms} />
-    <Ideas />
     <Invitation />
   </div>
 </Page>
@@ -34,8 +24,6 @@ const mural = Array.from({ length: longest }, (_, index) =>
 <style>
   .home {
     display: grid;
-    /* The drifting mural is far wider than the screen; it must not widen the page. */
-    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-section);
   }
 </style>

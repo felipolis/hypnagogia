@@ -51,29 +51,29 @@ const command = [
   <article class="container work">
     <a class="back" href={`/gallery/${room.id}/`}><Icon icon={faArrowLeft} /> {room.name}</a>
 
-    <div class="layout">
-      <div class="player" style={`--shape: ${String(recipe.width)} / ${String(recipe.height)}`}>
-        <DreamPlayer work={work} controls />
-      </div>
-
-      <div class="details">
-        <p class="eyebrow">{room.name}</p>
-        <h1>{work.title}</h1>
-        <RecipeList recipe={recipe} />
-
-        <section class="again">
-          <h2>Dream it again</h2>
-          <p>
-            Same prompt, same models, same seed: the Atelier dreams this very image again. On another
-            graphics card it may differ in the smallest details.
-          </p>
-          <a class="button button-action" href={COLAB_ATELIER}>Open the Atelier in Colab</a>
-          <div class="command">
-            <CommandLine label="Or with the engine's command line" command={command} />
-          </div>
-        </section>
-      </div>
+    <div class="player" style={`--shape: ${String(recipe.width)} / ${String(recipe.height)}`}>
+      <DreamPlayer work={work} controls />
     </div>
+
+    <header class="title">
+      <p class="eyebrow">{room.name}</p>
+      <h1>{work.title}</h1>
+    </header>
+
+    <div class="recipe"><RecipeList recipe={recipe} /></div>
+
+    <section class="again">
+      <h2>Dream it <em>again</em></h2>
+      <p>
+        Same prompt, same models, same seed: the Atelier dreams this very image again. On another
+        graphics card it may differ in the smallest details.
+      </p>
+      <a class="button button-action" href={COLAB_ATELIER}>Open the Atelier</a>
+      <details>
+        <summary>Or from a terminal</summary>
+        <CommandLine label="With the engine's command line" command={command} />
+      </details>
+    </section>
 
     <nav class="siblings" aria-label="More in this room">
       {
@@ -97,8 +97,14 @@ const command = [
 <style>
   .work {
     display: grid;
-    gap: var(--space-8);
+    justify-items: center;
+    gap: var(--space-10);
     padding-top: var(--space-10);
+    text-align: center;
+  }
+
+  .back {
+    justify-self: start;
   }
 
   .back,
@@ -116,71 +122,70 @@ const command = [
     color: var(--color-text);
   }
 
-  .layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-    align-items: start;
-    gap: var(--space-12);
-  }
-
   /* Tall dreams stay within the screen instead of filling the column. */
   .player {
     /* The share of the screen height a dream may take, leaving room for the header. */
-    --viewport-share: 0.78;
+    --viewport-share: 0.62;
     width: min(100%, calc(var(--viewport-share) * 100dvh * (var(--shape))));
-    justify-self: center;
   }
 
-  .details {
+  .title {
     display: grid;
-    gap: var(--space-6);
+    gap: var(--space-3);
   }
 
   h1 {
-    font-size: var(--text-2xl);
+    font-size: var(--text-3xl);
+  }
+
+  .recipe {
+    width: min(100%, var(--text-width));
   }
 
   .again {
     display: grid;
-    justify-items: start;
-    gap: var(--space-4);
-    padding: var(--space-6);
-    border: var(--border-width) solid var(--color-line);
-    border-radius: var(--radius-lg);
-    background: var(--color-night-veil);
-    backdrop-filter: blur(var(--blur-veil));
+    justify-items: center;
+    gap: var(--space-5);
+    max-width: var(--text-width);
   }
 
   h2 {
-    font-size: var(--text-xl);
+    font-size: var(--text-2xl);
   }
 
   .again p {
     color: var(--color-text-muted);
-    font-size: var(--text-sm);
   }
 
-  .command {
+  details {
     width: 100%;
-    margin-top: var(--space-2);
+    text-align: left;
+  }
+
+  summary {
+    width: fit-content;
+    margin-inline: auto;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  details[open] summary {
+    margin-bottom: var(--space-4);
   }
 
   .siblings {
     display: flex;
     justify-content: space-between;
     gap: var(--space-6);
+    width: 100%;
     padding-top: var(--space-8);
     border-top: var(--border-width) solid var(--color-line);
+    text-align: left;
   }
 
   .siblings .next {
     margin-left: auto;
     text-align: right;
-  }
-
-  @media (width < 56rem) {
-    .layout {
-      grid-template-columns: 1fr;
-    }
   }
 </style>

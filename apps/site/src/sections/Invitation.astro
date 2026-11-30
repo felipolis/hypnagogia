@@ -8,12 +8,9 @@ import { COLAB_ATELIER } from '../site';
 
 <section class="container invitation" data-reveal>
   <h2>Your turn to <em>dream</em></h2>
-  <p>
-    The Atelier runs this very technique: in your browser through Google Colab, or on your own
-    computer. A few words are all it needs.
-  </p>
+  <p>A few words are all it needs. Dream in your browser, free, with Google Colab.</p>
   <div class="actions">
-    <a class="button button-action" href={COLAB_ATELIER}>Open the Atelier in Colab</a>
+    <a class="button button-action" href={COLAB_ATELIER}>Open the Atelier</a>
     <a class="link-quiet" href="/atelier/">Other ways to dream <Icon icon={faArrowRight} /></a>
   </div>
 </section>
@@ -22,7 +19,7 @@ import { COLAB_ATELIER } from '../site';
   .invitation {
     display: grid;
     justify-items: center;
-    gap: var(--space-6);
+    gap: var(--space-5);
     text-align: center;
   }
 
@@ -31,7 +28,6 @@ import { COLAB_ATELIER } from '../site';
   }
 
   p {
-    max-width: var(--text-width);
     font-size: var(--text-lg);
     color: var(--color-text-muted);
   }
@@ -42,5 +38,6 @@ import { COLAB_ATELIER } from '../site';
     justify-content: center;
     align-items: center;
     gap: var(--space-4) var(--space-8);
+    margin-top: var(--space-3);
   }
 </style>

@@ -39,14 +39,32 @@
   --shadow-action: 0 0.6rem 2.5rem -0.6rem rgb(224 35 76 / 0.55);
   /* The night closing in around the haze, so text always sits on darkness. */
   --vignette: radial-gradient(ellipse at 50% 35%, rgb(13 10 28 / 0.35), var(--color-night) 95%);
-  /* Fades an artwork out at its edges, so it melts into the haze. */
-  --mask-melt: radial-gradient(ellipse 75% 75% at 50% 50%, #000 60%, transparent 100%);
+  /*
+   * Feathers an artwork's four edges so it melts into the night. Two layers, so whoever uses
+   * it intersects them: `mask-composite: intersect`.
+   */
+  --feather: 18%;
+  --mask-melt:
+    linear-gradient(
+      to right,
+      transparent,
+      #000 var(--feather),
+      #000 calc(100% - var(--feather)),
+      transparent
+    ),
+    linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--feather),
+      #000 calc(100% - var(--feather)),
+      transparent
+    );
   --gradient-dusk: linear-gradient(to right, var(--color-mauve), var(--color-peach));
 
   /* The haze: the dreams on a page, blurred into a drifting glow behind it */
   --haze-blur: 90px;
   --haze-saturation: 1.3;
-  --haze-opacity: 0.85;
+  --haze-opacity: 0.6;
   --haze-drift: 6%;
   --haze-swell: 1.15;
   --duration-haze: 32s;
@@ -100,9 +118,9 @@
   --column-room: 22rem;
   --column-artwork: 20rem;
   --column-card: 14rem;
-  --column-detail: 10rem;
-  /* The height of a row of the gallery's drifting mural. */
-  --mural-height: clamp(7rem, 5rem + 6vw, 11rem);
+  --column-detail: 8rem;
+  /* The shape of most of the works: 16:9, as Text2Art's gallery showed them. */
+  --widescreen: calc(16 / 9);
   /*
    * Breakpoints, written out in @media queries because custom properties cannot be used there:
    * 48rem, below which the header compacts; 56rem, below which two-column

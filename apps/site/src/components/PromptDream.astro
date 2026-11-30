@@ -1,8 +1,8 @@
 ---
 /**
- * A prompt typing itself, the way people typed them into Text2Art, and the dream forming
- * from it underneath; then the next one. Visitors who ask for less motion see the first
- * prompt and its finished image.
+ * A dream forming, melting into the night at its edges, with its prompt typing itself
+ * underneath the way people typed them into Text2Art; then the next one. Visitors who ask
+ * for less motion see the first prompt and its finished image.
  */
 import type { Work } from '../collection/gallery';
 
@@ -15,19 +15,10 @@ const [first] = works;
 if (!first) {
   throw new Error('A prompt dream needs at least one work.');
 }
-const dreams = works.map((work) => ({
-  title: work.title,
-  video: work.video,
-  image: work.image,
-  iterations: work.recipe.iterations,
-}));
+const dreams = works.map((work) => ({ title: work.title, video: work.video, image: work.image }));
 ---
 
-<figure class="prompt-dream" data-prompt-dream={JSON.stringify(dreams)}>
-  <div class="prompt" aria-hidden="true">
-    <span class="typed" data-typed>{first.title}</span><span class="caret"></span>
-    <span class="go">Dream</span>
-  </div>
+<figure class="dream" data-prompt-dream={JSON.stringify(dreams)}>
   <video
     src={first.video}
     poster={first.image}
@@ -37,12 +28,8 @@ const dreams = works.map((work) => ({
     playsinline
     preload="metadata"
     aria-label="Dreams forming from their prompts"></video>
-  <figcaption>
-    <span data-title>{first.title}</span>
-    <span class="iteration" aria-hidden="true">
-      iteration <span data-iteration>{first.recipe.iterations}</span> of
-      <span data-iterations>{first.recipe.iterations}</span>
-    </span>
+  <figcaption aria-hidden="true">
+    <span class="typed" data-typed>{first.title}</span><span class="caret"></span>
   </figcaption>
 </figure>
 
@@ -53,20 +40,31 @@ const dreams = works.map((work) => ({
 </script>
 
 <style>
-  .prompt-dream {
+  .dream {
+    /* The dream fills the width it is given, but never more of the screen's height than this. */
+    --screen-share: 55svh;
     display: grid;
+    justify-items: center;
     gap: var(--space-4);
   }
 
-  .prompt {
+  video {
+    width: min(100%, calc(var(--screen-share) * var(--widescreen)));
+    height: auto;
+    mask-image: var(--mask-melt);
+    mask-composite: intersect;
+  }
+
+  figcaption {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
-    border: var(--border-width) solid var(--color-line-strong);
-    border-radius: var(--radius-md);
-    background: var(--color-night-veil);
-    backdrop-filter: blur(var(--blur-veil));
+    gap: var(--space-1);
+    max-width: 100%;
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-style: italic;
+    font-variation-settings: var(--display-axes);
+    color: var(--color-text-muted);
   }
 
   .typed {
@@ -87,38 +85,5 @@ const dreams = works.map((work) => ({
     50% {
       opacity: 0;
     }
-  }
-
-  .go {
-    flex: none;
-    margin-left: auto;
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-sm);
-    background: var(--color-action);
-    color: var(--color-on-action);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-semibold);
-  }
-
-  video {
-    width: 100%;
-    height: auto;
-    border-radius: var(--radius-lg);
-    mask-image: var(--mask-melt);
-  }
-
-  figcaption {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-4);
-    font-family: var(--font-display);
-    font-style: italic;
-    font-variation-settings: var(--display-axes);
-    color: var(--color-text-faint);
-  }
-
-  .iteration {
-    font-variant-numeric: tabular-nums;
   }
 </style>

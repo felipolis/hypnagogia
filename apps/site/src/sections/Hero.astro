@@ -1,5 +1,5 @@
 ---
-/** The first screen: what Hypnagogia is, beside prompts typing themselves into dreams. */
+/** The first screen: a name, a way in, and a dream forming from its prompt. */
 import { faArrowRight } from '@fortawesome/free-solid-svg-icons';
 
 import type { Work } from '../collection/gallery';
@@ -14,43 +14,37 @@ const { works } = Astro.props;
 ---
 
 <section class="container hero">
-  <div class="copy" data-reveal>
-    <h1>Images <em>dreamed</em> from a few words</h1>
-    <p class="lead">
-      In 2021, a machine could only dream pictures: skies that melt, eyes that repeat, cathedrals
-      that could never stand. Hypnagogia is a gallery of those dreams, made exactly the way they
-      were made then, and a place to dream your own.
-    </p>
+  <div class="intro" data-reveal>
+    <h1>Dreams from <em>a few words</em></h1>
+    <p>The text-to-image dreams of 2021, kept exactly as they were.</p>
     <div class="actions">
       <a class="button button-action" href="/gallery/">Enter the gallery</a>
-      <a class="link-quiet" href="/how-it-works/">See how a dream forms <Icon icon={faArrowRight} /></a>
+      <a class="link-quiet" href="/atelier/">Dream your own <Icon icon={faArrowRight} /></a>
     </div>
   </div>
-
-  <div data-reveal><PromptDream works={works} /></div>
+  <div class="stage" data-reveal><PromptDream works={works} /></div>
 </section>
 
 <style>
   .hero {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    align-items: center;
-    gap: var(--space-16);
-    padding-block: var(--space-16) var(--space-24);
+    justify-items: center;
+    gap: var(--space-10);
+    padding-top: var(--space-16);
+    text-align: center;
   }
 
-  .copy {
+  .intro {
     display: grid;
-    justify-items: start;
-    gap: var(--space-8);
+    justify-items: center;
+    gap: var(--space-5);
   }
 
   h1 {
     font-size: var(--text-hero);
   }
 
-  .lead {
-    max-width: var(--text-width);
+  p {
     font-size: var(--text-lg);
     color: var(--color-text-muted);
   }
@@ -58,15 +52,13 @@ const { works } = Astro.props;
   .actions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
     gap: var(--space-4) var(--space-8);
+    margin-top: var(--space-3);
   }
 
-  @media (width < 56rem) {
-    .hero {
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-12);
-      padding-top: var(--space-10);
-    }
+  .stage {
+    width: 100%;
   }
 </style>

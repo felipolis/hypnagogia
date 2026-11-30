@@ -31,7 +31,6 @@ const current = Astro.url.pathname;
         }
       </ul>
     </nav>
-    <a class="button button-action dream" href="/atelier/">Dream your own</a>
   </div>
 </header>
 
@@ -42,13 +41,12 @@ const current = Astro.url.pathname;
     z-index: var(--layer-header);
     backdrop-filter: blur(var(--blur-veil));
     background: var(--color-night-veil);
-    border-bottom: var(--border-width) solid var(--color-line);
   }
 
   .bar {
     display: grid;
-    grid-template-columns: auto 1fr auto;
-    grid-template-areas: 'brand nav dream';
+    grid-template-columns: auto 1fr;
+    grid-template-areas: 'brand nav';
     align-items: center;
     gap: var(--space-8);
     padding-block: var(--space-3);
@@ -93,21 +91,14 @@ const current = Astro.url.pathname;
     color: var(--color-text);
   }
 
-  .dream {
-    grid-area: dream;
-    padding: var(--space-2) var(--space-4);
-    font-size: var(--text-sm);
-    white-space: nowrap;
-  }
-
   /* On narrow screens the pages move to a row of their own under the name. */
   @media (width < 48rem) {
     .bar {
-      grid-template-columns: 1fr auto;
+      grid-template-columns: 1fr;
       grid-template-areas:
-        'brand dream'
-        'nav nav';
-      gap: var(--space-2) var(--space-4);
+        'brand'
+        'nav';
+      gap: var(--space-2);
     }
 
     nav {

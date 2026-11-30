@@ -29,7 +29,6 @@ const { recipe } = work;
     aria-label={`The dream "${work.title}" forming from noise`}
   ></video>
   <figcaption>
-    <span class="prompt">“{work.title}”</span>
     <span class="progress" aria-hidden="true"><span data-progress-bar></span></span>
     <span class="meta">
       iteration <span data-iteration>{recipe.iterations}</span> / {recipe.iterations} · seed {recipe.seed}
@@ -61,10 +60,6 @@ const { recipe } = work;
   figcaption {
     display: grid;
     gap: var(--space-2);
-  }
-
-  .prompt {
-    font-weight: var(--weight-medium);
   }
 
   .progress {

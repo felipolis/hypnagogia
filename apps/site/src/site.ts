@@ -14,4 +14,5 @@ export const PAGES = [
   { href: '/gallery/', label: 'Gallery' },
   { href: '/how-it-works/', label: 'How it works' },
   { href: '/history/', label: 'History' },
+  { href: '/atelier/', label: 'Atelier' },
 ] as const;

@@ -1,7 +1,7 @@
 ---
 /**
  * One work in a gallery: its final image, which plays the video of the dream forming
- * while it is hovered or focused, and its prompt and recipe in short.
+ * while it is hovered or focused, and its prompt.
  */
 import type { Work } from '../collection/gallery';
 
@@ -19,7 +19,6 @@ const { recipe } = work;
     <video src={work.video} muted playsinline loop preload="none" aria-hidden="true"></video>
   </div>
   <p class="title">{work.title}</p>
-  <p class="meta">seed {recipe.seed} · {recipe.vqgan} × {recipe.perceptor}</p>
 </a>
 
 <script>
@@ -72,10 +71,5 @@ const { recipe } = work;
     margin-top: var(--space-2);
     font-weight: var(--weight-medium);
     line-height: var(--leading-snug);
-  }
-
-  .meta {
-    font-size: var(--text-sm);
-    color: var(--color-text-faint);
   }
 </style>

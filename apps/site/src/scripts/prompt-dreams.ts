@@ -7,15 +7,14 @@
 import { prefersStillness } from './motion';
 
 /** The pause between typed letters: an unhurried typist. */
-const LETTER_MS = 45;
+const LETTER_MS = 55;
 /** How long a finished dream stays before the next prompt is typed. */
-const HOLD_MS = 2600;
+const HOLD_MS = 3200;
 
 interface Dream {
   title: string;
   video: string;
   image: string;
-  iterations: number;
 }
 
 const wait = (ms: number): Promise<void> =>
@@ -48,29 +47,15 @@ function playThrough(video: HTMLVideoElement): Promise<void> {
 async function cycle(figure: HTMLElement, dreams: Dream[]): Promise<void> {
   const video = figure.querySelector('video');
   const typed = figure.querySelector<HTMLElement>('[data-typed]');
-  const title = figure.querySelector<HTMLElement>('[data-title]');
-  const iteration = figure.querySelector<HTMLElement>('[data-iteration]');
-  const iterations = figure.querySelector<HTMLElement>('[data-iterations]');
-  if (!video || !typed || !title || !iteration || !iterations) {
+  if (!video || !typed) {
     throw new Error('A prompt dream is missing part of its markup.');
   }
-  let current: Dream | undefined;
-  video.addEventListener('timeupdate', () => {
-    if (current && video.duration) {
-      iteration.textContent = String(
-        Math.round((video.currentTime / video.duration) * current.iterations),
-      );
-    }
-  });
   for (let index = 0; ; index = (index + 1) % dreams.length) {
     const dream = dreams[index];
     if (!dream) {
       return;
     }
-    current = dream;
     await type(typed, dream.title);
-    title.textContent = dream.title;
-    iterations.textContent = String(dream.iterations);
     video.poster = dream.image;
     video.src = dream.video;
     await playThrough(video);
