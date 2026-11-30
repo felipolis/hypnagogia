@@ -1,3 +1,5 @@
+<p align="center"><img src="brand/icon.png" alt="Hypnagogia: a crescent moon melting into a glowing cloud" width="128"></p>
+
 # Hypnagogia
 
 A gallery and a desktop atelier for the dreamlike images of **VQGAN+CLIP**, the text-to-image technique that, in 2021, turned a few words into melting landscapes, repeated eyes and impossible architecture.
@@ -73,6 +75,7 @@ engine/                 The dream engine (Python)
   LICENSES/             Licenses of the code the engine ports
 packages/
   releases/             What each release file is and who it is for
+brand/                  The artwork: the app icon, made in Google Flow
 tools/release/          The script that writes the download guide into each release
 ```
 
