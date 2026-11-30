@@ -44,8 +44,14 @@ const current = Astro.url.pathname;
    * as the page scrolls. Browsers without scroll-driven animations keep the veil throughout.
    */
   @supports (animation-timeline: scroll()) {
+    /*
+     * Written out property by property: the CSS minifier (lightningcss 1.33) folds a separate
+     * animation-timeline into the animation shorthand, which browsers then reject.
+     */
     .header {
-      animation: header-veil linear both;
+      animation-name: header-veil;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: scroll();
       animation-range: 0 var(--header-height);
     }
