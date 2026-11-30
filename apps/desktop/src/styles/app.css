@@ -1,0 +1,116 @@
+/*
+  The Atelier's shared styles: the design system the website uses too, the bundled fonts,
+  and the few patterns every view shares. Everything else is scoped to its component.
+*/
+@import '@fontsource-variable/cormorant-garamond/wght.css';
+@import '@fontsource-variable/cormorant-garamond/wght-italic.css';
+@import '@fontsource-variable/nunito-sans';
+@import '@fontsource-variable/geist-mono';
+@import '@hypnagogia/design/tokens.css';
+@import '@hypnagogia/design/base.css';
+
+/* The window is the app: views scroll inside it, never the window itself. */
+html,
+body,
+#app {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--glow-candle), var(--glow-moon), var(--color-night);
+  user-select: none;
+}
+
+/* Film grain over everything, for the warmth of a photograph. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-grain);
+  background-image: var(--grain);
+  opacity: var(--grain-opacity);
+  pointer-events: none;
+}
+
+/* Text the user may want to copy: prompts, paths, recipes. */
+.selectable {
+  user-select: text;
+}
+
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-style: italic;
+  line-height: var(--leading-snug);
+  color: var(--color-amber);
+}
+
+.label {
+  font-size: var(--text-sm);
+  color: var(--color-text-faint);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-6);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-full);
+  background: none;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    opacity var(--duration-fast) ease;
+}
+
+.button:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.button-action {
+  background: var(--color-action);
+  color: var(--color-on-action);
+  box-shadow: var(--shadow-action);
+}
+
+.button-action:not(:disabled):hover {
+  background: var(--color-action-hover);
+}
+
+.button-quiet {
+  border-color: var(--color-line-strong);
+  color: var(--color-text);
+}
+
+.button-quiet:not(:disabled):hover {
+  border-color: var(--color-text-muted);
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--color-amber);
+}
+
+/* Read by screen readers, hidden from sight. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

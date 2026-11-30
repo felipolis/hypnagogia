@@ -1,0 +1,67 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Hypnagogia",
+  "identifier": "app.hypnagogia.atelier",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Hypnagogia",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 960,
+        "minHeight": 640,
+        "center": true,
+        "backgroundColor": "#140d12"
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "connect-src": "ipc: http://ipc.localhost",
+        "img-src": "'self' data: asset: http://asset.localhost",
+        "media-src": "'self' asset: http://asset.localhost",
+        "font-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'"
+      },
+      "dangerousDisableAssetCspModification": ["style-src"],
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "createUpdaterArtifacts": true,
+    "category": "GraphicsAndDesign",
+    "shortDescription": "Dream images from a few words, the way 2021 did.",
+    "longDescription": "The Hypnagogia Atelier dreams VQGAN+CLIP images on your own computer, with the models and settings of 2021, and keeps every dream with its recipe.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../../../engine/pyproject.toml": "engine/pyproject.toml",
+      "../../../engine/uv.lock": "engine/uv.lock",
+      "../../../engine/src/": "engine/src/",
+      "../../../engine/LICENSES/": "engine/LICENSES/"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDgyODRENzhEM0JBNjdCRUYKUldUdmU2WTdqZGVFZ2tDcXpNUGRMdXpXU2h2UjZXYXhiNlBXQjBYRTJWbHVJSHhydWlpdCtrTTgK",
+      "endpoints": ["https://github.com/felipolis/hypnagogia/releases/latest/download/latest.json"]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The Atelier's window listens to the app's events, reads its version, picks a starting image or a dreams folder, and calls the Atelier's own commands; nothing else.",
+  "windows": ["main"],
+  "permissions": ["core:event:default", "core:app:allow-version", "dialog:allow-open"]
+}

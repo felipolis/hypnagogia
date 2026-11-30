@@ -1,0 +1,43 @@
+[package]
+name = "hypnagogia-desktop"
+description = "The Hypnagogia Atelier: dream VQGAN+CLIP images on your own computer."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "hypnagogia_desktop"
+crate-type = ["rlib"]
+
+# uv's releases are zip files for Windows and gzipped tarballs elsewhere.
+[target.'cfg(windows)'.dependencies]
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+
+[target.'cfg(not(windows))'.dependencies]
+flate2 = "1.1.11"
+tar = "0.4.46"
+
+[lints]
+workspace = true
+
+[build-dependencies]
+tauri-build = "~2.7.6"
+
+[dependencies]
+chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "rustls-no-provider", "system-proxy"] }
+rustls = { version = "0.23.46", default-features = false, features = ["ring"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.3"
+tauri = { version = "~2.12.7", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2.8.4"
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-single-instance = "2.5.5"
+tauri-plugin-updater = "2.14.1"
+tauri-plugin-window-state = "2.5.0"
+thiserror = "2.0.21"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }

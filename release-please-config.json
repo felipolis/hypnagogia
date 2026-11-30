@@ -9,7 +9,19 @@
       "bump-minor-pre-major": true,
       "draft": true,
       "force-tag-creation": true,
-      "exclude-paths": ["apps/site", "collection"]
+      "exclude-paths": ["apps/site", "collection"],
+      "extra-files": [
+        {
+          "type": "toml",
+          "path": "Cargo.toml",
+          "jsonpath": "$.workspace.package.version"
+        },
+        {
+          "type": "toml",
+          "path": "Cargo.lock",
+          "jsonpath": "$.package[?(@.name.value==='hypnagogia-desktop')].version"
+        }
+      ]
     }
   }
 }

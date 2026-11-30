@@ -38,6 +38,9 @@
   --shadow-action: 0 0.75rem 2.5rem -0.75rem rgb(196 54 90 / 0.6);
   /* The night closing in around the haze, so text always sits on darkness. */
   --vignette: radial-gradient(ellipse at 50% 35%, rgb(20 13 18 / 0.3), var(--color-night) 95%);
+  /* Light in a dark room: candlelight low down, the moon high up. */
+  --glow-candle: radial-gradient(80% 60% at 20% 110%, rgb(242 180 131 / 0.1), transparent 70%);
+  --glow-moon: radial-gradient(70% 60% at 90% -10%, rgb(201 143 174 / 0.12), transparent 70%);
   --gradient-dusk: linear-gradient(to right, var(--color-mauve), var(--color-amber));
   /* Film grain over everything, for warmth: fractal noise, drawn once by the browser. */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -107,6 +110,9 @@
    * 48rem, below which the header compacts; 56rem, below which two-column
    * layouts become one.
    */
+
+  /* A control that cannot be used right now. */
+  --opacity-disabled: 0.45;
 
   /* Shapes: soft, nothing sharp */
   --radius-sm: 0.6rem;

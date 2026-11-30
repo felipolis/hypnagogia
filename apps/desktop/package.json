@@ -1,0 +1,35 @@
+{
+  "name": "@hypnagogia/desktop",
+  "private": true,
+  "description": "The Atelier: a Tauri app with a Svelte interface that dreams on the user's own computer.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "tauri": "tauri",
+    "check": "svelte-check --tsconfig ./tsconfig.app.json --fail-on-warnings && tsc --project tsconfig.node.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/cormorant-garamond": "catalog:",
+    "@fontsource-variable/geist-mono": "catalog:",
+    "@fontsource-variable/nunito-sans": "catalog:",
+    "@fortawesome/fontawesome-common-types": "catalog:",
+    "@fortawesome/free-solid-svg-icons": "catalog:",
+    "@hypnagogia/design": "workspace:*",
+    "@tauri-apps/api": "~2.12.5",
+    "@tauri-apps/plugin-dialog": "^2.8.4"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "@tauri-apps/cli": "~2.12.6",
+    "@tsconfig/svelte": "^5.0.9",
+    "@types/node": "catalog:",
+    "svelte": "catalog:",
+    "svelte-check": "^4.7.8",
+    "typescript": "catalog:",
+    "vite": "^8.4.0",
+    "vitest": "catalog:"
+  }
+}

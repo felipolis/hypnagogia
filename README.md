@@ -8,7 +8,7 @@ Hypnagogia keeps that technique alive exactly as it was: the same models, the sa
 
 [![Open the Atelier in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/felipolis/hypnagogia/blob/main/engine/notebooks/atelier.ipynb)
 
-> **Status:** the dream engine, the Colab notebooks and the website are ready. The desktop Atelier is next.
+> **Status:** the dream engine, the Colab notebooks and the website are ready. The desktop Atelier is built and waiting for its first release.
 
 ## The engine
 
@@ -67,6 +67,16 @@ pnpm --filter @hypnagogia/site build    # into apps/site/dist
 
 `packages/design/` is the design system the website and the Atelier share: colours taken from the app icon, type, spacing, motion and layout tokens (`tokens.css`), and the base styles (`base.css`). Icons are [Font Awesome Free](https://fontawesome.com), drawn as inline SVG at build time.
 
+## The Atelier
+
+`apps/desktop/` is the desktop Atelier, a [Tauri](https://tauri.app) app with a Svelte interface, for Windows, macOS and Linux. Its installer stays small: on the first run it downloads [uv](https://docs.astral.sh/uv/) (checked against a pinned SHA-256), and uv installs Python and the engine with exactly the versions of `engine/uv.lock` into the user's local data folder (`Hypnagogia`, the same folder the engine's command line uses, so models are shared).
+
+The app then runs `hypnagogia serve` in the background. The engine reads dream requests as JSON lines on its standard input and answers with events on its standard output: each iteration with a preview, a download's progress, the finished files, or why it failed (`engine/src/hypnagogia_engine/service/messages.py` defines them). Dreams are saved, one folder each with its video and recipe, in the user's Pictures folder unless they pick another.
+
+```sh
+pnpm --filter @hypnagogia/desktop tauri dev
+```
+
 ## The collection
 
 The gallery's works are dreamed from the recipes in `collection/recipes/`, one folder per room (the rooms are described in `collection/rooms.json`). Each recipe is a dream's full settings, seed included, so the collection can be dreamed again:
@@ -82,7 +92,7 @@ node tools/collection/publish.ts      # needs ffmpeg
 
 ## Development
 
-Requirements: [Node.js](https://nodejs.org) 22.23 or newer, [pnpm](https://pnpm.io) 12 and [uv](https://docs.astral.sh/uv/).
+Requirements: [Node.js](https://nodejs.org) 22.23 or newer, [pnpm](https://pnpm.io) 12, [uv](https://docs.astral.sh/uv/) and [Rust](https://rustup.rs) (the version in `rust-toolchain.toml`), with [the system libraries Tauri needs](https://tauri.app/start/prerequisites/).
 
 Checks, as CI runs them:
 
@@ -92,6 +102,9 @@ pnpm format:check && pnpm lint && pnpm check && pnpm test
 
 cd engine
 uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest
+cd ..
+
+cargo fmt --all --check && cargo clippy --workspace --all-targets -- --deny warnings && cargo test --workspace
 ```
 
 ### Commits and releases
@@ -107,10 +120,12 @@ engine/                 The dream engine (Python)
   src/hypnagogia_engine/
     vqgan/              VQGAN's encoder, decoder and codebooks, and loading the published checkpoints
     dreaming/           Prompts, cutouts and the optimization loop
+    service/            The engine as a service for the Atelier: JSON requests in, events out
     catalog.json        Every model a dream can use, with its pinned downloads
   notebooks/            The Atelier for Colab, and the notebook that dreams the collection there
   LICENSES/             Licenses of the code the engine ports
 apps/
+  desktop/              The Atelier (Tauri and Svelte): installs the engine, then dreams with it
   site/                 The website (Astro): the gallery, how it works, history and the Atelier
 packages/
   design/               The design system: tokens and base styles shared by the site and the Atelier

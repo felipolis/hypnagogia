@@ -3,7 +3,9 @@ node_modules/
 .venv/
 
 # Build output
+/target/
 dist/
+apps/desktop/src-tauri/gen/
 .astro/
 .wrangler/
 
