@@ -12,6 +12,8 @@ from pydantic.alias_generators import to_camel
 
 from hypnagogia_engine.dreaming.prompts import PromptField
 
+# Measured with the default models on an 8 GB laptop GPU (RTX 5060): 400x400 peaks at
+# 6.3 GiB, leaving room for the rest of the system; 256x256 needs 4.2 GiB.
 DEFAULT_SIDE = 400
 MIN_SIDE = 64
 MAX_SIDE = 2048
