@@ -11,7 +11,7 @@ dependencies = [
   "kornia>=0.8",
   "numpy>=2.3",
   "open-clip-torch>=3.2",
-  "pillow>=12.0",
+  "pillow>=11.0",
   "platformdirs>=4.5",
   "pydantic>=2.12",
   "pyyaml>=6.0",
@@ -68,6 +68,9 @@ ignore = [
 "tests/**" = ["D", "INP001", "S101", "PLR2004"]
 # A command line talks to its user through standard output.
 "src/hypnagogia_engine/cli.py" = ["T201"]
+# Notebook cells run in order, each importing what it uses where it uses it, and talk to
+# the user through printed output; Colab form fields must each fit on one line.
+"notebooks/**" = ["E402", "E501", "T201"]
 
 [tool.mypy]
 strict = true
