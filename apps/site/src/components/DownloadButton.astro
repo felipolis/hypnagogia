@@ -1,0 +1,100 @@
+---
+/**
+ * Downloads the latest Atelier for the visitor's system. Without JavaScript, or until GitHub
+ * answers, it opens the latest release page; `scripts/download.ts` then points it at the
+ * right file.
+ */
+import { faApple, faLinux, faWindows } from '@fortawesome/free-brands-svg-icons';
+import { faDownload } from '@fortawesome/free-solid-svg-icons';
+
+import { LATEST_RELEASE_URL } from '../site';
+
+import Icon from './Icon.astro';
+---
+
+<a class="download" href={LATEST_RELEASE_URL} data-download>
+  <span class="platform">
+    <span data-platform-icon="none">
+      <Icon icon={faDownload} />
+    </span>
+    <span data-platform-icon="windows" hidden>
+      <Icon icon={faWindows} />
+    </span>
+    <span data-platform-icon="mac" hidden>
+      <Icon icon={faApple} />
+    </span>
+    <span data-platform-icon="linux" hidden>
+      <Icon icon={faLinux} />
+    </span>
+  </span>
+  <span class="text">
+    <span class="name" data-download-label>
+      Download the Atelier
+    </span>
+    <span class="detail" data-download-detail>
+      Free, for Windows, macOS and Linux
+    </span>
+  </span>
+</a>
+
+<script>
+  import { wireDownloads } from '../scripts/download';
+
+  wireDownloads().catch((error: unknown) => {
+    // GitHub is unreachable or rate-limited, or nothing is released yet: the links keep
+    // opening the release page.
+    console.warn('Could not read the latest release.', error);
+  });
+</script>
+
+<style>
+  .download {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-8) var(--space-3) var(--space-3);
+    border-radius: var(--radius-full);
+    background: var(--color-action);
+    box-shadow: var(--shadow-action);
+    color: var(--color-on-action);
+    text-decoration: none;
+    transition:
+      background-color var(--duration-fast) ease,
+      transform var(--duration-fast) ease;
+  }
+
+  .download:hover {
+    background: var(--color-action-hover);
+    transform: translateY(calc(-1 * var(--hover-rise)));
+  }
+
+  .platform {
+    display: grid;
+    place-items: center;
+    width: var(--space-10);
+    height: var(--space-10);
+    border-radius: var(--radius-full);
+    background: var(--color-night-veil);
+  }
+
+  .platform > span {
+    display: grid;
+  }
+
+  .platform > [hidden] {
+    display: none;
+  }
+
+  .text {
+    display: grid;
+    line-height: var(--leading-snug);
+  }
+
+  .name {
+    font-weight: var(--weight-semibold);
+  }
+
+  .detail {
+    font-size: var(--text-xs);
+  }
+</style>

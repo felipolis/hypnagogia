@@ -1,11 +1,12 @@
 ---
-import { faGithub } from '@fortawesome/free-brands-svg-icons';
 import { faArrowRight } from '@fortawesome/free-solid-svg-icons';
 
 import CommandLine from '../components/CommandLine.astro';
+import DownloadButton from '../components/DownloadButton.astro';
 import Icon from '../components/Icon.astro';
 import PageIntro from '../components/PageIntro.astro';
 import Page from '../layouts/Page.astro';
+import Platforms from '../sections/Platforms.astro';
 import { COLAB_ATELIER, REPOSITORY } from '../site';
 
 const INSTALL = [
@@ -86,14 +87,15 @@ const SETTINGS = [
     </section>
 
     <section class="way" data-reveal>
-      <p class="eyebrow">Coming soon</p>
+      <p class="eyebrow">For Windows, macOS and Linux</p>
       <h2>On your computer</h2>
       <p>
-        A desktop app for Windows, macOS and Linux that dreams on your own graphics card, with no
-        notebook in sight. It is being built.
+        A desktop app that dreams on your own graphics card, with no notebook in sight, and keeps
+        every dream with its recipe.
       </p>
-      <a class="link-quiet" href={REPOSITORY}>
-        <Icon icon={faGithub} /> Follow it on GitHub <Icon icon={faArrowRight} />
+      <DownloadButton />
+      <a class="link-quiet" href="#downloads">
+        Every system and what it needs <Icon icon={faArrowRight} />
       </a>
     </section>
 
@@ -110,6 +112,8 @@ const SETTINGS = [
       <CommandLine label="Dream from a terminal" command={INSTALL} />
     </section>
   </div>
+
+  <Platforms />
 
   <section class="container settings" data-reveal>
     <div class="text">

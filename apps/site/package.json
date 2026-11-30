@@ -10,7 +10,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "sync": "astro sync",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test": "vitest run"
   },
   "dependencies": {
     "@fontsource-variable/cormorant-garamond": "catalog:",
@@ -20,11 +21,13 @@
     "@fortawesome/free-brands-svg-icons": "^7.3.1",
     "@fortawesome/free-solid-svg-icons": "catalog:",
     "@hypnagogia/design": "workspace:*",
-    "astro": "^7.4.13"
+    "astro": "^7.4.13",
+    "@hypnagogia/releases": "workspace:*"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "typescript": "catalog:",
-    "wrangler": "^4.169.1"
+    "wrangler": "^4.169.1",
+    "vitest": "catalog:"
   }
 }

@@ -1,0 +1,179 @@
+---
+/**
+ * Every system the Atelier runs on: what it needs there, its installers (filled in from the
+ * latest release by `scripts/download.ts`), and what to expect the first time.
+ */
+import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+import { faApple, faLinux, faWindows } from '@fortawesome/free-brands-svg-icons';
+import type { Platform } from '@hypnagogia/releases';
+
+import Icon from '../components/Icon.astro';
+import { LATEST_RELEASE_URL } from '../site';
+
+interface Card {
+  platform: Platform;
+  name: string;
+  icon: IconDefinition;
+  needs: string;
+  /** What to expect the first time, since the installers are not signed yet. */
+  firstLaunch: string;
+}
+
+const CARDS: readonly Card[] = [
+  {
+    platform: 'windows',
+    name: 'Windows',
+    icon: faWindows,
+    needs:
+      'Windows 10 or 11, 64-bit. An NVIDIA graphics card with 8 GB dreams in minutes; without one, dreams run on the processor, far more slowly.',
+    firstLaunch:
+      'The installer is not signed yet, so Windows SmartScreen may warn you before it runs.',
+  },
+  {
+    platform: 'mac',
+    name: 'macOS',
+    icon: faApple,
+    needs:
+      'One app for Apple silicon and Intel. Apple silicon dreams on the Mac’s own graphics; Intel Macs dream on the processor, far more slowly.',
+    firstLaunch:
+      'Not notarized yet: the first time, open System Settings › Privacy & Security and choose Open Anyway.',
+  },
+  {
+    platform: 'linux',
+    name: 'Linux',
+    icon: faLinux,
+    needs:
+      'x86-64. An NVIDIA graphics card with its driver dreams in minutes; without one, dreams run on the processor, far more slowly.',
+    firstLaunch: 'The AppImage needs to be made executable before it runs.',
+  },
+];
+---
+
+<section class="container platforms" id="downloads" aria-labelledby="downloads-title">
+  <header data-reveal>
+    <h2 id="downloads-title">
+      For every <em>desk</em>
+    </h2>
+    <p>
+      The first time it opens, the Atelier downloads its dream engine, about 3 GB, and then works
+      without the internet, except to fetch each model the first time a dream needs it.
+    </p>
+  </header>
+  <ul class="cards">
+    {CARDS.map((card) => (
+      <li class="card" data-platform={card.platform} data-reveal>
+        <span class="mark">
+          <Icon icon={card.icon} />
+        </span>
+        <h3>{card.name}</h3>
+        <p class="needs">{card.needs}</p>
+        <ul class="installers" data-installers={card.platform}>
+          <li>
+            <a href={LATEST_RELEASE_URL}>
+              <span>Every download</span>
+              <span class="details">GitHub</span>
+            </a>
+          </li>
+        </ul>
+        <p class="first-launch">{card.firstLaunch}</p>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .platforms {
+    display: grid;
+    gap: var(--space-12);
+    margin-top: var(--space-section);
+  }
+
+  header {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-5);
+    text-align: center;
+  }
+
+  h2 {
+    font-size: var(--text-2xl);
+  }
+
+  header p {
+    max-width: var(--text-width);
+    color: var(--color-text-muted);
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-artwork)), 1fr));
+    gap: var(--space-8);
+    padding: 0;
+    list-style: none;
+  }
+
+  .card {
+    display: grid;
+    grid-template-rows: auto auto auto 1fr auto;
+    align-content: start;
+    gap: var(--space-4);
+    padding: var(--space-8);
+    border: var(--border-width) solid var(--color-line);
+    border-radius: var(--radius-lg);
+    background: var(--color-night-veil);
+    backdrop-filter: blur(var(--blur-veil));
+  }
+
+  /* The visitor's own system stands out. */
+  .card[data-current] {
+    border-color: var(--color-amber);
+  }
+
+  .mark {
+    font-size: var(--text-xl);
+    color: var(--color-amber);
+  }
+
+  h3 {
+    font-size: var(--text-xl);
+  }
+
+  .needs,
+  .first-launch {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .first-launch {
+    color: var(--color-text-faint);
+  }
+
+  .installers {
+    display: grid;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+
+  .installers :global(a) {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: var(--border-width) solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    font-weight: var(--weight-semibold);
+    text-decoration: none;
+    transition: border-color var(--duration-fast) ease;
+  }
+
+  .installers :global(a:hover) {
+    border-color: var(--color-amber);
+  }
+
+  .installers :global(.details) {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-regular);
+    color: var(--color-text-faint);
+  }
+</style>
