@@ -35,12 +35,18 @@ Prompts follow the 2021 notebooks' syntax: separate them with `|`, and end one w
 | `imagenet-1024` | ImageNet | 1,024 codes |
 | `gumbel-8192` | OpenImages | 8,192 codes, Gumbel quantization |
 
-| CLIP, the critic | Released by OpenAI |
-| --- | --- |
-| `vit-b-32` (default), `rn50` | January 2021 |
-| `rn101`, `rn50x4` | March 2021 |
-| `vit-b-16`, `rn50x16` | July 2021 |
-| `vit-l-14`, `rn50x64` | January 2022 |
+| CLIP, the critic | Released by OpenAI | On an 8 GB GPU (256x256, 64 cutouts) |
+| --- | --- | --- |
+| `vit-b-32` (default) | January 2021 | 2.2 iterations/s, 4.2 GB |
+| `rn50` | January 2021 | 2.7 iterations/s, 5.6 GB |
+| `rn101` | March 2021 | 1.2 iterations/s, 6.8 GB |
+| `rn50x4` | March 2021 | needs more than 8 GB |
+| `vit-b-16` | July 2021 | 2.0 iterations/s, 6.4 GB |
+| `rn50x16` | July 2021 | needs more than 8 GB |
+| `vit-l-14` | January 2022 | needs more than 8 GB |
+| `rn50x64` | January 2022 | needs more than 8 GB |
+
+Measured with ImageNet 16384 on a laptop RTX 5060. The larger CLIPs judge bigger cutouts, or keep far more in memory to compute the gradient, so they need a GPU with more memory.
 
 The list lives in [`engine/src/hypnagogia_engine/catalog.json`](engine/src/hypnagogia_engine/catalog.json).
 
