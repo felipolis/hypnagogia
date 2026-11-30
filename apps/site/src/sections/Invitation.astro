@@ -1,0 +1,46 @@
+---
+/** The last word of a page: an invitation to dream your own. */
+import { faArrowRight } from '@fortawesome/free-solid-svg-icons';
+
+import Icon from '../components/Icon.astro';
+import { COLAB_ATELIER } from '../site';
+---
+
+<section class="container invitation" data-reveal>
+  <h2>Your turn to <em>dream</em></h2>
+  <p>
+    The Atelier runs this very technique: in your browser through Google Colab, or on your own
+    computer. A few words are all it needs.
+  </p>
+  <div class="actions">
+    <a class="button button-action" href={COLAB_ATELIER}>Open the Atelier in Colab</a>
+    <a class="link-quiet" href="/atelier/">Other ways to dream <Icon icon={faArrowRight} /></a>
+  </div>
+</section>
+
+<style>
+  .invitation {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-6);
+    text-align: center;
+  }
+
+  h2 {
+    font-size: var(--text-3xl);
+  }
+
+  p {
+    max-width: var(--text-width);
+    font-size: var(--text-lg);
+    color: var(--color-text-muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-4) var(--space-8);
+  }
+</style>

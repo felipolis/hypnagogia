@@ -2,21 +2,14 @@
   The website's shared styles: the design system's tokens and base, the bundled fonts, and
   the few patterns every page uses. Everything else is scoped to its component.
 */
-@import '@fontsource-variable/syne';
-@import '@fontsource-variable/hanken-grotesk';
+@import '@fontsource-variable/fraunces/full.css';
+@import '@fontsource-variable/fraunces/full-italic.css';
+@import '@fontsource-variable/figtree';
 @import '@fontsource-variable/geist-mono';
 @import '@hypnagogia/design/tokens.css';
 @import '@hypnagogia/design/base.css';
 
-body {
-  /* The night sky, with the moon's glow low on the horizon. */
-  background:
-    radial-gradient(120% 70% at 50% -10%, rgb(64 38 102 / 0.55), transparent 60%),
-    var(--color-night);
-  background-attachment: fixed;
-}
-
-/* Glows may spread past the page edges; they never make it scroll sideways. */
+/* The haze may spread past the page edges; it never makes the page scroll sideways. */
 main {
   overflow-x: clip;
 }
@@ -26,13 +19,12 @@ main {
   margin-inline: auto;
 }
 
-/* The small uppercase label Text2Art put over every field. */
+/* The soft italic line that introduces a heading. */
 .eyebrow {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-style: italic;
+  font-variation-settings: var(--display-axes);
   color: var(--color-peach);
 }
 
@@ -41,49 +33,61 @@ main {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-6);
-  border: var(--border-width) solid transparent;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md);
   font-weight: var(--weight-semibold);
   text-decoration: none;
   transition:
     background-color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease,
     transform var(--duration-fast) ease;
-}
-
-.button:hover {
-  transform: translateY(calc(-1 * var(--hover-rise)));
 }
 
 .button-action {
   background: var(--color-action);
   color: var(--color-on-action);
+  box-shadow: var(--shadow-action);
 }
 
 .button-action:hover {
   background: var(--color-action-hover);
+  transform: translateY(calc(-1 * var(--hover-rise)));
 }
 
-.button-ghost {
-  border-color: var(--color-line-strong);
-  color: var(--color-text);
+/* A small label over a value or a control. */
+.label {
+  font-size: var(--text-sm);
+  color: var(--color-text-faint);
 }
 
-.button-ghost:hover {
-  border-color: var(--color-text-muted);
+/* A quieter way on: underlined text with an arrow. */
+.link-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-px);
+  border-bottom: var(--border-width) solid var(--color-line-strong);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transition: border-color var(--duration-fast) ease;
 }
 
-/* Content rises in as it scrolls into view, once scripts can reveal it. */
+.link-quiet:hover {
+  border-color: var(--color-text);
+}
+
+/* Content drifts up and into focus as it scrolls into view, once scripts can reveal it. */
 .js [data-reveal] {
   opacity: 0;
+  filter: blur(var(--blur-reveal));
   transform: translateY(var(--rise-distance));
   transition:
     opacity var(--duration-slow) var(--ease-drift),
+    filter var(--duration-slow) var(--ease-drift),
     transform var(--duration-slow) var(--ease-drift);
 }
 
 .js [data-reveal].revealed {
   opacity: 1;
+  filter: none;
   transform: none;
 }
 

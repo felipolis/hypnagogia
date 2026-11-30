@@ -1,0 +1,93 @@
+---
+/**
+ * The dreams of a page, blurred far past recognition into a slow glow that drifts behind it,
+ * so every page takes its colours from the works it shows. The night closes in around it,
+ * so text always sits on darkness.
+ */
+import type { Work } from '../collection/gallery';
+
+interface Props {
+  works: Work[];
+}
+
+/** One dream for each corner of the screen; the rest would only add to the blur. */
+const CORNERS = 4;
+const shown = Astro.props.works.slice(0, CORNERS);
+---
+
+<div class="haze" aria-hidden="true" style={`--count: ${String(shown.length)}`}>
+  {shown.map((work, index) => <img src={work.image} alt="" style={`--index: ${String(index)}`} />)}
+</div>
+
+<style>
+  .haze {
+    /* Reaches past the screen so the blur never shows an edge. */
+    --bleed: 10%;
+    position: fixed;
+    inset: calc(-1 * var(--bleed));
+    z-index: var(--layer-haze);
+    pointer-events: none;
+  }
+
+  .haze::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--vignette);
+  }
+
+  img {
+    position: absolute;
+    width: 60%;
+    opacity: 0;
+    filter: blur(var(--haze-blur)) saturate(var(--haze-saturation));
+    animation: haze-drift var(--duration-haze) ease-in-out infinite;
+    /* Spread evenly over the cycle, so one dream is always fading in as another fades out. */
+    animation-delay: calc(var(--index) / var(--count) * var(--duration-haze) * -1);
+  }
+
+  img:nth-child(4n + 1) {
+    top: 0;
+    left: 0;
+  }
+
+  img:nth-child(4n + 2) {
+    top: 10%;
+    right: 0;
+  }
+
+  img:nth-child(4n + 3) {
+    bottom: 0;
+    left: 20%;
+  }
+
+  img:nth-child(4n + 4) {
+    right: 10%;
+    bottom: 5%;
+  }
+
+  @keyframes haze-drift {
+    0%,
+    100% {
+      opacity: 0;
+      transform: none;
+    }
+
+    30%,
+    60% {
+      opacity: var(--haze-opacity);
+    }
+
+    50% {
+      transform: translate(var(--haze-drift), calc(-1 * var(--haze-drift))) scale(var(--haze-swell));
+    }
+  }
+
+  /* Without motion, the dreams rest where they are, half as bright. */
+  @media (prefers-reduced-motion: reduce) {
+    img {
+      animation: none;
+      opacity: calc(var(--haze-opacity) / 2);
+    }
+  }
+</style>

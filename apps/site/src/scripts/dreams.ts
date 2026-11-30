@@ -4,7 +4,7 @@
  * less motion keep the still images.
  */
 
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+import { prefersStillness } from './motion';
 
 function bind(card: HTMLElement): void {
   const video = card.querySelector('video');
@@ -31,7 +31,7 @@ function bind(card: HTMLElement): void {
 }
 
 export function playDreamsOnHover(): void {
-  if (window.matchMedia(REDUCED_MOTION).matches) {
+  if (prefersStillness()) {
     return;
   }
   for (const card of document.querySelectorAll<HTMLElement>('[data-dream]')) {

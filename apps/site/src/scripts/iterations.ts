@@ -5,10 +5,10 @@
  * visitor asks for less motion; then the finished image waits for the play button.
  */
 
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+import { prefersStillness } from './motion';
 
 export function followIterations(): void {
-  const still = window.matchMedia(REDUCED_MOTION).matches;
+  const still = prefersStillness();
   for (const figure of document.querySelectorAll<HTMLElement>('[data-iterations]')) {
     const video = figure.querySelector('video');
     const counter = figure.querySelector<HTMLElement>('[data-iteration]');

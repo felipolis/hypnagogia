@@ -19,7 +19,7 @@ interface Props {
 const { room, rooms } = Astro.props;
 ---
 
-<Page title={room.name} description={room.description}>
+<Page haze={room.works} title={room.name} description={room.description}>
   <PageIntro eyebrow={`Room · ${String(room.works.length)} works`} title={room.name}>
     <p>{room.description}</p>
   </PageIntro>

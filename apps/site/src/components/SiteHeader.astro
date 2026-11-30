@@ -5,7 +5,7 @@ import icon from '$brand/icon.png';
 
 import { NAME, PAGES } from '../site';
 
-const MARK_SIZE = 36;
+const MARK_SIZE = 32;
 const current = Astro.url.pathname;
 ---
 
@@ -16,7 +16,7 @@ const current = Astro.url.pathname;
       <span class="wordmark">{NAME}</span>
     </a>
     <nav aria-label="Main">
-      <ul class="links">
+      <ul>
         {
           PAGES.map((page) => (
             <li>
@@ -29,9 +29,9 @@ const current = Astro.url.pathname;
             </li>
           ))
         }
-        <li><a class="button button-action" href="/atelier/">Dream your own</a></li>
       </ul>
     </nav>
+    <a class="button button-action dream" href="/atelier/">Dream your own</a>
   </div>
 </header>
 
@@ -46,14 +46,16 @@ const current = Astro.url.pathname;
   }
 
   .bar {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: 'brand nav dream';
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-6);
+    gap: var(--space-8);
     padding-block: var(--space-3);
   }
 
   .brand {
+    grid-area: brand;
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
@@ -62,46 +64,65 @@ const current = Astro.url.pathname;
 
   .wordmark {
     font-family: var(--font-display);
-    font-weight: var(--weight-black);
-    font-size: var(--text-sm);
-    letter-spacing: var(--tracking-wordmark);
-    text-transform: uppercase;
+    font-size: var(--text-xl);
+    font-style: italic;
+    font-variation-settings: var(--display-axes);
   }
 
-  .links {
+  nav {
+    grid-area: nav;
+    justify-self: end;
+  }
+
+  ul {
     display: flex;
-    align-items: center;
-    gap: var(--space-6);
+    gap: var(--space-8);
     padding: 0;
     list-style: none;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
   }
 
-  .links a:not(.button) {
+  nav a {
     color: var(--color-text-muted);
     text-decoration: none;
+    white-space: nowrap;
     transition: color var(--duration-fast) ease;
   }
 
-  .links a:not(.button):hover,
-  .links a[aria-current='page'] {
+  nav a:hover,
+  nav a[aria-current='page'] {
     color: var(--color-text);
   }
 
-  .links .button {
+  .dream {
+    grid-area: dream;
     padding: var(--space-2) var(--space-4);
+    font-size: var(--text-sm);
     white-space: nowrap;
   }
 
+  /* On narrow screens the pages move to a row of their own under the name. */
   @media (width < 48rem) {
-    .links li:not(:last-child) {
-      display: none;
+    .bar {
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        'brand dream'
+        'nav nav';
+      gap: var(--space-2) var(--space-4);
+    }
+
+    nav {
+      justify-self: start;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    ul {
+      gap: var(--space-6);
+      font-size: var(--text-sm);
     }
 
     .wordmark {
-      font-size: var(--text-xs);
-      letter-spacing: var(--tracking-label);
+      font-size: var(--text-lg);
     }
   }
 </style>

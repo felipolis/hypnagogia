@@ -1,20 +1,41 @@
 ---
+import { FEATURED, getWorks } from '../collection/featured';
 import { getRooms } from '../collection/gallery';
 import Page from '../layouts/Page.astro';
 import Hero from '../sections/Hero.astro';
+import Ideas from '../sections/Ideas.astro';
+import Invitation from '../sections/Invitation.astro';
+import Mural from '../sections/Mural.astro';
 import Rooms from '../sections/Rooms.astro';
 
-/** The dream that forms on the first screen. */
-const FEATURED = 'strange-creatures/an-owl-with-galaxies-for-eyes';
+/** The Comparison Room is one prompt many times over; the mural shows the dreams themselves. */
+const COMPARISON_ROOM = 'comparison';
 
 const rooms = await getRooms();
-const featured = rooms.flatMap((room) => room.works).find((work) => work.id === FEATURED);
-if (!featured) {
-  throw new Error(`The featured work ${FEATURED} is not in the gallery.`);
-}
+const featured = await getWorks(FEATURED);
+// Dealt one room at a time, so neighbours on the mural come from different rooms.
+const dreamRooms = rooms.filter((room) => room.id !== COMPARISON_ROOM);
+const longest = Math.max(...dreamRooms.map((room) => room.works.length));
+const mural = Array.from({ length: longest }, (_, index) =>
+  dreamRooms.flatMap((room) => room.works.slice(index, index + 1)),
+).flat();
 ---
 
 <Page>
-  <Hero work={featured} />
-  <Rooms rooms={rooms} />
+  <div class="home">
+    <Hero works={featured} />
+    <Mural works={mural} />
+    <Rooms rooms={rooms} />
+    <Ideas />
+    <Invitation />
+  </div>
 </Page>
+
+<style>
+  .home {
+    display: grid;
+    /* The drifting mural is far wider than the screen; it must not widen the page. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-section);
+  }
+</style>

@@ -5,6 +5,9 @@ import { getImage } from 'astro:assets';
 
 import icon from '$brand/icon.png';
 
+import { FEATURED, getWorks } from '../collection/featured';
+import type { Work } from '../collection/gallery';
+import Haze from '../components/Haze.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { DESCRIPTION, NAME, TAGLINE } from '../site';
@@ -13,9 +16,11 @@ interface Props {
   /** The page's own title; the home page leaves it out. */
   title?: string;
   description?: string;
+  /** The works whose colours tint the haze behind the page; the featured ones by default. */
+  haze?: Work[];
 }
 
-const { title, description = DESCRIPTION } = Astro.props;
+const { title, description = DESCRIPTION, haze = await getWorks(FEATURED) } = Astro.props;
 const FAVICON_SIZE = 64;
 const TOUCH_ICON_SIZE = 180;
 const favicon = await getImage({ src: icon, width: FAVICON_SIZE, format: 'png' });
@@ -30,7 +35,8 @@ const fullTitle = title ? `${title} · ${NAME}` : `${NAME} · ${TAGLINE}`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0c0618" />
+    <!-- The design system's --color-night; a meta tag cannot read a CSS variable. -->
+    <meta name="theme-color" content="#0d0a1c" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
@@ -42,6 +48,7 @@ const fullTitle = title ? `${title} · ${NAME}` : `${NAME} · ${TAGLINE}`;
     </script>
   </head>
   <body>
+    <Haze works={haze} />
     <SiteHeader />
     <main>
       <slot />

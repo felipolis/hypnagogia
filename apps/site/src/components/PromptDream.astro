@@ -1,0 +1,124 @@
+---
+/**
+ * A prompt typing itself, the way people typed them into Text2Art, and the dream forming
+ * from it underneath; then the next one. Visitors who ask for less motion see the first
+ * prompt and its finished image.
+ */
+import type { Work } from '../collection/gallery';
+
+interface Props {
+  works: Work[];
+}
+
+const { works } = Astro.props;
+const [first] = works;
+if (!first) {
+  throw new Error('A prompt dream needs at least one work.');
+}
+const dreams = works.map((work) => ({
+  title: work.title,
+  video: work.video,
+  image: work.image,
+  iterations: work.recipe.iterations,
+}));
+---
+
+<figure class="prompt-dream" data-prompt-dream={JSON.stringify(dreams)}>
+  <div class="prompt" aria-hidden="true">
+    <span class="typed" data-typed>{first.title}</span><span class="caret"></span>
+    <span class="go">Dream</span>
+  </div>
+  <video
+    src={first.video}
+    poster={first.image}
+    width={first.recipe.width}
+    height={first.recipe.height}
+    muted
+    playsinline
+    preload="metadata"
+    aria-label="Dreams forming from their prompts"></video>
+  <figcaption>
+    <span data-title>{first.title}</span>
+    <span class="iteration" aria-hidden="true">
+      iteration <span data-iteration>{first.recipe.iterations}</span> of
+      <span data-iterations>{first.recipe.iterations}</span>
+    </span>
+  </figcaption>
+</figure>
+
+<script>
+  import { typeDreams } from '../scripts/prompt-dreams';
+
+  typeDreams();
+</script>
+
+<style>
+  .prompt-dream {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .prompt {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+    border: var(--border-width) solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-night-veil);
+    backdrop-filter: blur(var(--blur-veil));
+  }
+
+  .typed {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .caret {
+    flex: none;
+    width: var(--space-px);
+    height: 1lh;
+    background: var(--color-action);
+    animation: blink var(--duration-blink) steps(1) infinite;
+  }
+
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  .go {
+    flex: none;
+    margin-left: auto;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-action);
+    color: var(--color-on-action);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+  }
+
+  video {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-lg);
+    mask-image: var(--mask-melt);
+  }
+
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    font-family: var(--font-display);
+    font-style: italic;
+    font-variation-settings: var(--display-axes);
+    color: var(--color-text-faint);
+  }
+
+  .iteration {
+    font-variant-numeric: tabular-nums;
+  }
+</style>

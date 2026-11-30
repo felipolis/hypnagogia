@@ -5,7 +5,8 @@
  * four times in five, as the 2021 notebook's augmentations do.
  */
 
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+import { prefersStillness } from './motion';
+
 const REDRAW_MS = 2400;
 const FLIP_CHANCE = 0.5;
 const TURN_CHANCE = 0.8;
@@ -36,7 +37,7 @@ function drawCrop(tile: HTMLElement, source: Source): void {
 }
 
 export function animateCutouts(): void {
-  const still = window.matchMedia(REDUCED_MOTION).matches;
+  const still = prefersStillness();
   for (const figure of document.querySelectorAll<HTMLElement>('[data-cutouts]')) {
     const { image, width, height, cutSize, cutPower } = figure.dataset;
     const tiles = [...figure.querySelectorAll<HTMLElement>('.crops li')];

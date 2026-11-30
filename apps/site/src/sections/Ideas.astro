@@ -1,0 +1,51 @@
+---
+/** Two short reads before the invitation: how a dream forms, and what Hypnagogia remembers. */
+import { faArrowRight } from '@fortawesome/free-solid-svg-icons';
+
+import Icon from '../components/Icon.astro';
+---
+
+<section class="container ideas">
+  <article data-reveal>
+    <p class="eyebrow">How a dream forms</p>
+    <p class="statement">
+      Two models trained for other jobs, set to work on each other. <em>One paints, one judges,</em>
+      and the painting drifts towards the judge's taste, three hundred times over.
+    </p>
+    <a class="link-quiet" href="/how-it-works/">See it happen <Icon icon={faArrowRight} /></a>
+  </article>
+  <article data-reveal>
+    <p class="eyebrow">In memory of Text2Art</p>
+    <p class="statement">
+      In 2021 you could type a prompt into Text2Art, wait in a free queue, and watch your dream join
+      <em>a public gallery.</em> This is a homage to it.
+    </p>
+    <a class="link-quiet" href="/history/">Read the history <Icon icon={faArrowRight} /></a>
+  </article>
+</section>
+
+<style>
+  .ideas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-room)), 1fr));
+    gap: var(--space-12) var(--space-16);
+  }
+
+  article {
+    display: grid;
+    justify-items: start;
+    align-content: start;
+    gap: var(--space-5);
+  }
+
+  .statement {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-variation-settings: var(--display-axes);
+    line-height: var(--leading-snug);
+  }
+
+  .statement em {
+    color: var(--color-peach);
+  }
+</style>

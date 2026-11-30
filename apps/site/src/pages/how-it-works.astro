@@ -1,45 +1,31 @@
 ---
-import {
-  faArrowRight,
-  faCompass,
-  faCropSimple,
-  faPalette,
-  faRotate,
-} from '@fortawesome/free-solid-svg-icons';
-
+import { getWorks } from '../collection/featured';
 import { getRooms } from '../collection/gallery';
 import { perceptor } from '../collection/models';
 import CodebookGrid from '../components/CodebookGrid.astro';
 import ComparisonMatrix from '../components/ComparisonMatrix.astro';
 import CutoutsDemo from '../components/CutoutsDemo.astro';
-import Icon from '../components/Icon.astro';
 import IterationScrubber from '../components/IterationScrubber.astro';
 import PageIntro from '../components/PageIntro.astro';
 import Page from '../layouts/Page.astro';
-import { COLAB_ATELIER } from '../site';
+import Invitation from '../sections/Invitation.astro';
 
-/** The works this page explains with. */
-const SCRUBBED = 'impossible-architecture/a-cathedral-made-of-coral';
-const GRIDDED = 'melting-horizons/an-island-floating-on-a-sea-of-clouds';
-const CUT = 'strange-creatures/a-whale-swimming-through-a-nebula';
-const COMPARISON_ROOM = 'comparison';
-
-const rooms = await getRooms();
-const works = rooms.flatMap((room) => room.works);
-function work(id: string) {
-  const found = works.find((candidate) => candidate.id === id);
-  if (!found) {
-    throw new Error(`How it works shows ${id}, which is not in the gallery.`);
-  }
-  return found;
+/** The works this page explains with: one to scrub, one to grid, one to cut. */
+const [scrubbed, gridded, cut] = await getWorks([
+  'impossible-architecture/a-cathedral-made-of-coral',
+  'melting-horizons/an-island-floating-on-a-sea-of-clouds',
+  'strange-creatures/a-whale-swimming-through-a-nebula',
+]);
+if (!scrubbed || !gridded || !cut) {
+  throw new Error('How it works needs its three works.');
 }
-const scrubbed = work(SCRUBBED);
-const gridded = work(GRIDDED);
-const cut = work(CUT);
-const comparison = rooms.find((room) => room.id === COMPARISON_ROOM)?.works ?? [];
+const COMPARISON_ROOM = 'comparison';
+const comparison =
+  (await getRooms()).find((room) => room.id === COMPARISON_ROOM)?.works ?? [];
 ---
 
 <Page
+  haze={[scrubbed, gridded, cut]}
   title="How it works"
   description="How VQGAN and CLIP dream an image together: a painter, a critic, and hundreds of small steps."
 >
@@ -66,7 +52,7 @@ const comparison = rooms.find((room) => room.id === COMPARISON_ROOM)?.works ?? [
 
   <section class="container step" data-reveal>
     <div class="text">
-      <p class="eyebrow">1 · The painter</p>
+      <p class="eyebrow">First, a painter</p>
       <h2>VQGAN paints with a vocabulary of pieces</h2>
       <p>
         VQGAN learned to rebuild photos out of a fixed vocabulary of small image pieces, its
@@ -79,7 +65,7 @@ const comparison = rooms.find((room) => room.id === COMPARISON_ROOM)?.works ?? [
 
   <section class="container step" data-reveal>
     <div class="text">
-      <p class="eyebrow">2 · The critic</p>
+      <p class="eyebrow">Then, a critic</p>
       <h2>CLIP judges it through dozens of crops</h2>
       <p>
         CLIP learned which pictures go with which words. It never sees the whole painting: at each
@@ -96,7 +82,7 @@ const comparison = rooms.find((room) => room.id === COMPARISON_ROOM)?.works ?? [
 
   <section class="container loop" data-reveal>
     <div class="text">
-      <p class="eyebrow">3 · The loop</p>
+      <p class="eyebrow">Around and around</p>
       <h2>Nudge, judge, repeat</h2>
       <p>
         Three hundred times over, the painting is nudged a little closer to the words, until it is as
@@ -104,10 +90,10 @@ const comparison = rooms.find((room) => room.id === COMPARISON_ROOM)?.works ?? [
       </p>
     </div>
     <ol class="cycle">
-      <li><Icon icon={faPalette} /> VQGAN turns its pieces into a painting.</li>
-      <li><Icon icon={faCropSimple} /> The painting is cut into crops, and CLIP scores each one against the prompt.</li>
-      <li><Icon icon={faCompass} /> The scores say which way each piece should change to look more like the prompt.</li>
-      <li><Icon icon={faRotate} /> Every piece moves a small step that way, and the loop starts again.</li>
+      <li>VQGAN turns its pieces into a painting.</li>
+      <li>The painting is cut into crops, and CLIP scores each one against the prompt.</li>
+      <li>The scores say which way each piece should change to look more like the prompt.</li>
+      <li>Every piece moves a small step that way, and the loop starts again.</li>
     </ol>
   </section>
 
@@ -124,11 +110,7 @@ const comparison = rooms.find((room) => room.id === COMPARISON_ROOM)?.works ?? [
     <ComparisonMatrix works={comparison} />
   </section>
 
-  <section class="container closing" data-reveal>
-    <h2>Now dream your own</h2>
-    <p>The Atelier runs this very loop, in your browser through Google Colab or on your own computer.</p>
-    <a class="button button-action" href={COLAB_ATELIER}>Open the Atelier in Colab <Icon icon={faArrowRight} /></a>
-  </section>
+  <div class="invitation"><Invitation /></div>
 </Page>
 
 <style>
@@ -177,38 +159,25 @@ const comparison = rooms.find((room) => room.id === COMPARISON_ROOM)?.works ?? [
   .cycle li {
     display: grid;
     align-content: start;
-    gap: var(--space-3);
-    padding: var(--space-6);
-    border: var(--border-width) solid var(--color-line);
-    border-radius: var(--radius-md);
-    background: var(--color-night-raised);
+    gap: var(--space-2);
+    padding-top: var(--space-4);
+    border-top: var(--border-width) solid var(--color-line-strong);
     color: var(--color-text-muted);
     counter-increment: step;
   }
 
   .cycle li::before {
-    content: counter(step, decimal-leading-zero);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
+    content: counter(step);
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-style: italic;
+    font-variation-settings: var(--display-axes);
+    line-height: var(--leading-display);
     color: var(--color-peach);
   }
 
-  .cycle :global(svg) {
-    font-size: var(--text-xl);
-    color: var(--color-mauve);
-  }
-
-  .closing {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-4);
-    padding: clamp(var(--space-6), 5vw, var(--space-12));
-    border-radius: var(--radius-lg);
-    background: var(--glow-violet), var(--color-night-raised);
-  }
-
-  .closing p {
-    color: var(--color-text-muted);
+  .invitation {
+    padding-top: var(--space-section);
   }
 
   @media (width < 56rem) {

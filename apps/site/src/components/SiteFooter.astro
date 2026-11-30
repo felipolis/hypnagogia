@@ -7,13 +7,16 @@ import Icon from './Icon.astro';
 
 <footer class="footer">
   <div class="container row">
-    <p>
-      {NAME} keeps 2021's VQGAN+CLIP dreaming. The dream loop is Katherine Crowson's; VQGAN is by
-      Esser, Rombach and Ommer; CLIP is by OpenAI. Made in memory of Text2Art.
-    </p>
+    <div class="about">
+      <p class="wordmark">{NAME}</p>
+      <p>
+        Dreams the way 2021 dreamed them. The dream loop is Katherine Crowson's; VQGAN is by Esser,
+        Rombach and Ommer; CLIP is by OpenAI. Made in memory of <a href="/history/">Text2Art</a>.
+      </p>
+    </div>
     <p class="links">
       <a href={REPOSITORY}><Icon icon={faGithub} /> Source code</a>
-      <span>Icons by <a href="https://fontawesome.com">Font Awesome</a>.</span>
+      <span>Icons by <a href="https://fontawesome.com">Font Awesome</a></span>
     </p>
   </div>
 </footer>
@@ -31,23 +34,36 @@ import Icon from './Icon.astro';
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: var(--space-6);
+    gap: var(--space-8);
   }
 
-  .row p {
+  .about {
+    display: grid;
+    gap: var(--space-2);
     max-width: var(--text-width);
   }
 
+  .wordmark {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-style: italic;
+    font-variation-settings: var(--display-axes);
+    color: var(--color-text);
+  }
+
   .links {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    align-content: start;
     gap: var(--space-2);
   }
 
   a {
+    color: var(--color-text-muted);
+  }
+
+  .links a {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    color: var(--color-text-muted);
   }
 </style>

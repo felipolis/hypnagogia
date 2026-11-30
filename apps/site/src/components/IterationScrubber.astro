@@ -25,7 +25,7 @@ const { recipe } = work;
     aria-hidden="true"
   ></video>
   <label>
-    <span class="eyebrow">Iteration <output data-scrubber-value>{recipe.iterations}</output></span>
+    <span class="label">Iteration <output data-scrubber-value>{recipe.iterations}</output></span>
     <input type="range" min="0" max={recipe.iterations} value={recipe.iterations} step="1" />
   </label>
   <figcaption>“{work.title}”: drag to go back to the noise it started from.</figcaption>

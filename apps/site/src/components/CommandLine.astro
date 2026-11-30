@@ -13,7 +13,7 @@ const { label, command } = Astro.props;
 ---
 
 <div class="command">
-  <p class="eyebrow"><Icon icon={faTerminal} /> {label}</p>
+  <p class="label"><Icon icon={faTerminal} /> {label}</p>
   <pre><code data-command>{command}</code></pre>
   <button class="copy" type="button" data-copy-command>
     <Icon icon={faCopy} /> <span data-copy-label>Copy</span>
@@ -33,11 +33,10 @@ const { label, command } = Astro.props;
     width: 100%;
   }
 
-  .eyebrow {
+  .label {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    color: var(--color-text-faint);
   }
 
   pre {

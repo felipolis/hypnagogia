@@ -43,7 +43,11 @@ const command = [
 ].join(' \\\n  ');
 ---
 
-<Page title={work.title} description={`“${work.title}”, a VQGAN+CLIP dream in ${room.name}.`}>
+<Page
+  haze={[work, ...room.works.filter((other) => other !== work)]}
+  title={work.title}
+  description={`“${work.title}”, a VQGAN+CLIP dream in ${room.name}.`}
+>
   <article class="container work">
     <a class="back" href={`/gallery/${room.id}/`}><Icon icon={faArrowLeft} /> {room.name}</a>
 
@@ -134,7 +138,6 @@ const command = [
 
   h1 {
     font-size: var(--text-2xl);
-    font-weight: var(--weight-black);
   }
 
   .again {
@@ -144,7 +147,8 @@ const command = [
     padding: var(--space-6);
     border: var(--border-width) solid var(--color-line);
     border-radius: var(--radius-lg);
-    background: var(--color-night-raised);
+    background: var(--color-night-veil);
+    backdrop-filter: blur(var(--blur-veil));
   }
 
   h2 {
