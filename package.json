@@ -12,7 +12,7 @@
   "scripts": {
     "check": "pnpm --recursive run check && tsc --project tools/tsconfig.json",
     "test": "pnpm --recursive run test",
-    "lint": "eslint .",
+    "lint": "pnpm --filter @hypnagogia/site run sync && eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
