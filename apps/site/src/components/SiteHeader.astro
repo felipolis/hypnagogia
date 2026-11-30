@@ -1,0 +1,107 @@
+---
+import { Image } from 'astro:assets';
+
+import icon from '$brand/icon.png';
+
+import { NAME, PAGES } from '../site';
+
+const MARK_SIZE = 36;
+const current = Astro.url.pathname;
+---
+
+<header class="header">
+  <div class="container bar">
+    <a class="brand" href="/" aria-label={`${NAME}, home`}>
+      <Image src={icon} alt="" width={MARK_SIZE} height={MARK_SIZE} />
+      <span class="wordmark">{NAME}</span>
+    </a>
+    <nav aria-label="Main">
+      <ul class="links">
+        {
+          PAGES.map((page) => (
+            <li>
+              <a
+                href={page.href}
+                aria-current={current.startsWith(page.href) ? 'page' : undefined}
+              >
+                {page.label}
+              </a>
+            </li>
+          ))
+        }
+        <li><a class="button button-action" href="/atelier/">Dream your own</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: var(--layer-header);
+    backdrop-filter: blur(var(--blur-veil));
+    background: var(--color-night-veil);
+    border-bottom: var(--border-width) solid var(--color-line);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-6);
+    padding-block: var(--space-3);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    text-decoration: none;
+  }
+
+  .wordmark {
+    font-family: var(--font-display);
+    font-weight: var(--weight-black);
+    font-size: var(--text-sm);
+    letter-spacing: var(--tracking-wordmark);
+    text-transform: uppercase;
+  }
+
+  .links {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+
+  .links a:not(.button) {
+    color: var(--color-text-muted);
+    text-decoration: none;
+    transition: color var(--duration-fast) ease;
+  }
+
+  .links a:not(.button):hover,
+  .links a[aria-current='page'] {
+    color: var(--color-text);
+  }
+
+  .links .button {
+    padding: var(--space-2) var(--space-4);
+    white-space: nowrap;
+  }
+
+  @media (width < 48rem) {
+    .links li:not(:last-child) {
+      display: none;
+    }
+
+    .wordmark {
+      font-size: var(--text-xs);
+      letter-spacing: var(--tracking-label);
+    }
+  }
+</style>

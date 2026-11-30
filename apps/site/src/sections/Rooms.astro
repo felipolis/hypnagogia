@@ -1,0 +1,136 @@
+---
+/** The rooms of the gallery, each shown by a few of its works. */
+import { faArrowRight } from '@fortawesome/free-solid-svg-icons';
+
+import type { Room } from '../collection/gallery';
+import Icon from '../components/Icon.astro';
+
+interface Props {
+  rooms: Room[];
+}
+
+const PREVIEWS_PER_ROOM = 3;
+const { rooms } = Astro.props;
+---
+
+<section class="container rooms">
+  <header class="intro" data-reveal>
+    <p class="eyebrow">The gallery</p>
+    <h2>Seven rooms of dreams</h2>
+    <p>Every work was dreamed from its prompt alone, with the models and settings of 2021, and keeps its recipe.</p>
+  </header>
+  <ul class="list">
+    {
+      rooms.map((room) => (
+        <li data-reveal>
+          <a class="room" href={`/gallery/${room.id}/`}>
+            <div class="previews" aria-hidden="true">
+              {room.works.slice(0, PREVIEWS_PER_ROOM).map((work) => (
+                <img src={work.image} alt="" loading="lazy" />
+              ))}
+            </div>
+            <div class="text">
+              <h3>{room.name}</h3>
+              <p>{room.description}</p>
+              <span class="count">
+                {room.works.length} works <Icon icon={faArrowRight} />
+              </span>
+            </div>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .rooms {
+    display: grid;
+    gap: var(--space-12);
+  }
+
+  .intro {
+    display: grid;
+    gap: var(--space-4);
+    max-width: var(--text-width);
+  }
+
+  h2 {
+    font-size: var(--text-3xl);
+  }
+
+  .intro p:last-child {
+    color: var(--color-text-muted);
+  }
+
+  .list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--column-room)), 1fr));
+    gap: var(--space-6);
+    padding: 0;
+    list-style: none;
+  }
+
+  .room {
+    display: grid;
+    height: 100%;
+    overflow: hidden;
+    border: var(--border-width) solid var(--color-line);
+    border-radius: var(--radius-lg);
+    background: var(--color-night-raised);
+    text-decoration: none;
+    transition:
+      border-color var(--duration-fast) ease,
+      transform var(--duration-medium) var(--ease-drift);
+  }
+
+  .room:hover {
+    border-color: var(--color-line-strong);
+    transform: translateY(calc(-1 * var(--hover-rise)));
+  }
+
+  .previews {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: var(--space-px);
+    /* Widescreen, the shape of most of the works. */
+    aspect-ratio: 16 / 9;
+  }
+
+  .previews img {
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .previews img:first-child {
+    grid-row: span 2;
+  }
+
+  .text {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-5) var(--space-6) var(--space-6);
+  }
+
+  h3 {
+    font-size: var(--text-xl);
+  }
+
+  .text p {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .count {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-peach);
+  }
+</style>

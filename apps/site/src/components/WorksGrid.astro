@@ -1,0 +1,32 @@
+---
+/** A wall of works, each card keeping its own shape. */
+import type { Work } from '../collection/gallery';
+import WorkCard from './WorkCard.astro';
+
+interface Props {
+  works: Work[];
+}
+
+const { works } = Astro.props;
+---
+
+<ul class="grid">
+  {
+    works.map((work) => (
+      <li data-reveal>
+        <WorkCard work={work} />
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--column-artwork)), 1fr));
+    align-items: start;
+    gap: var(--space-10) var(--space-6);
+    padding: 0;
+    list-style: none;
+  }
+</style>

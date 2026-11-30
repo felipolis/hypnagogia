@@ -8,7 +8,7 @@ Hypnagogia keeps that technique alive exactly as it was: the same models, the sa
 
 [![Open the Atelier in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/felipolis/hypnagogia/blob/main/engine/notebooks/atelier.ipynb)
 
-> **Status:** the dream engine works and the Colab notebooks are ready to try. The website and the desktop Atelier are next.
+> **Status:** the dream engine, the Colab notebooks and the website are ready. The desktop Atelier is next.
 
 ## The engine
 
@@ -56,6 +56,17 @@ The list lives in [`engine/src/hypnagogia_engine/catalog.json`](engine/src/hypna
 
 [`engine/notebooks/atelier.ipynb`](https://colab.research.google.com/github/felipolis/hypnagogia/blob/main/engine/notebooks/atelier.ipynb) installs the engine from this repository and dreams on Colab's GPU, showing the image as it forms, with the same models and settings as everywhere else. The large CLIPs need more than 8 GB of GPU memory; Colab's paid GPUs, such as the A100, have plenty.
 
+## The website
+
+`apps/site/` is the website, a static [Astro](https://astro.build) site served by Cloudflare Workers: the gallery, an interactive "How it works", the history of VQGAN+CLIP with a source for every date, and the Atelier page. It reads the collection and the engine's `catalog.json` at build time, so the models it describes are the ones the engine runs.
+
+```sh
+pnpm --filter @hypnagogia/site dev      # http://localhost:4321
+pnpm --filter @hypnagogia/site build    # into apps/site/dist
+```
+
+`packages/design/` is the design system the website and the Atelier share: colours taken from the app icon, type, spacing, motion and layout tokens (`tokens.css`), and the base styles (`base.css`). Icons are [Font Awesome Free](https://fontawesome.com), drawn as inline SVG at build time.
+
 ## The collection
 
 The gallery's works are dreamed from the recipes in `collection/recipes/`, one folder per room (the rooms are described in `collection/rooms.json`). Each recipe is a dream's full settings, seed included, so the collection can be dreamed again:
@@ -99,7 +110,10 @@ engine/                 The dream engine (Python)
     catalog.json        Every model a dream can use, with its pinned downloads
   notebooks/            The Atelier for Colab, and the notebook that dreams the collection there
   LICENSES/             Licenses of the code the engine ports
+apps/
+  site/                 The website (Astro): the gallery, how it works, history and the Atelier
 packages/
+  design/               The design system: tokens and base styles shared by the site and the Atelier
   releases/             What each release file is and who it is for
 collection/             The gallery: its rooms, the recipe of every work and their web media
 brand/                  The artwork: the app icon, made in Google Flow

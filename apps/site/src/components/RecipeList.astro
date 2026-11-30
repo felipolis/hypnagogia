@@ -1,0 +1,54 @@
+---
+/** A work's recipe: every setting that made it, in plain words. */
+import type { Recipe } from '../collection/gallery';
+import { perceptor, vqgan } from '../collection/models';
+
+interface Props {
+  recipe: Recipe;
+}
+
+const { recipe } = Astro.props;
+const rows = [
+  ['Painter (VQGAN)', vqgan(recipe.vqgan).name],
+  ['Critic (CLIP)', perceptor(recipe.perceptor).name],
+  ['Size', `${String(recipe.width)} × ${String(recipe.height)}`],
+  ['Iterations', String(recipe.iterations)],
+  ['Step size', String(recipe.stepSize)],
+  ['Cutouts', String(recipe.cutouts)],
+  ['Cut power', String(recipe.cutPower)],
+  ['Seed', String(recipe.seed)],
+] as const;
+---
+
+<dl class="recipe">
+  {
+    rows.map(([label, value]) => (
+      <div>
+        <dt>{label}</dt>
+        <dd>{value}</dd>
+      </div>
+    ))
+  }
+</dl>
+
+<style>
+  .recipe {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--column-detail), 1fr));
+    gap: var(--space-4) var(--space-6);
+  }
+
+  dt {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--color-text-faint);
+  }
+
+  dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+</style>

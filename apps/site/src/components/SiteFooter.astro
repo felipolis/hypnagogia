@@ -1,0 +1,53 @@
+---
+import { faGithub } from '@fortawesome/free-brands-svg-icons';
+
+import { NAME, REPOSITORY } from '../site';
+import Icon from './Icon.astro';
+---
+
+<footer class="footer">
+  <div class="container row">
+    <p>
+      {NAME} keeps 2021's VQGAN+CLIP dreaming. The dream loop is Katherine Crowson's; VQGAN is by
+      Esser, Rombach and Ommer; CLIP is by OpenAI. Made in memory of Text2Art.
+    </p>
+    <p class="links">
+      <a href={REPOSITORY}><Icon icon={faGithub} /> Source code</a>
+      <span>Icons by <a href="https://fontawesome.com">Font Awesome</a>.</span>
+    </p>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    margin-top: var(--space-section);
+    padding-block: var(--space-12);
+    border-top: var(--border-width) solid var(--color-line);
+    color: var(--color-text-faint);
+    font-size: var(--text-sm);
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-6);
+  }
+
+  .row p {
+    max-width: var(--text-width);
+  }
+
+  .links {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-text-muted);
+  }
+</style>

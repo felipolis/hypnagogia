@@ -1,0 +1,26 @@
+---
+import { faArrowRight } from '@fortawesome/free-solid-svg-icons';
+
+import Icon from '../components/Icon.astro';
+import PageIntro from '../components/PageIntro.astro';
+import Page from '../layouts/Page.astro';
+---
+
+<Page title="Not found" description="This page faded before it settled.">
+  <PageIntro eyebrow="404" title="This dream faded before it settled">
+    <p>There is nothing at this address. Maybe it was never dreamed, or it melted back into noise.</p>
+  </PageIntro>
+  <div class="container actions">
+    <a class="button button-action" href="/gallery/">Enter the gallery <Icon icon={faArrowRight} /></a>
+    <a class="button button-ghost" href="/">Back to the start</a>
+  </div>
+</Page>
+
+<style>
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    padding-bottom: var(--space-24);
+  }
+</style>

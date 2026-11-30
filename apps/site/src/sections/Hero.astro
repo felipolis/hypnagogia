@@ -1,0 +1,82 @@
+---
+/**
+ * The first screen: what Hypnagogia is, beside one dream forming from noise in a loop, with
+ * the iteration it has reached.
+ */
+import { faArrowRight, faMoon } from '@fortawesome/free-solid-svg-icons';
+
+import type { Work } from '../collection/gallery';
+import DreamPlayer from '../components/DreamPlayer.astro';
+import Icon from '../components/Icon.astro';
+
+interface Props {
+  work: Work;
+}
+
+const { work } = Astro.props;
+---
+
+<section class="container hero">
+  <div class="copy" data-reveal>
+    <p class="eyebrow">VQGAN+CLIP · 2021</p>
+    <h1>Dreams from <em>a few words</em>.</h1>
+    <p class="lead">
+      Before images became perfect, a machine dreamed them: melting landscapes, repeated eyes,
+      cathedrals that could never stand. Hypnagogia keeps that technique alive, exactly as it was,
+      in a gallery and an atelier.
+    </p>
+    <div class="actions">
+      <a class="button button-action" href="/gallery/">Enter the gallery <Icon icon={faArrowRight} /></a>
+      <a class="button button-ghost" href="/atelier/"><Icon icon={faMoon} /> Dream your own</a>
+    </div>
+  </div>
+
+  <div data-reveal><DreamPlayer work={work} /></div>
+</section>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: center;
+    gap: var(--space-16);
+    padding-block: var(--space-16) var(--space-section);
+  }
+
+  h1 {
+    font-size: var(--text-hero);
+    font-weight: var(--weight-black);
+  }
+
+  h1 em {
+    font-style: normal;
+    background: var(--gradient-dawn);
+    background-clip: text;
+    color: transparent;
+  }
+
+  .copy {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .lead {
+    max-width: var(--text-width);
+    font-size: var(--text-lg);
+    color: var(--color-text-muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  @media (width < 56rem) {
+    .hero {
+      grid-template-columns: 1fr;
+      gap: var(--space-10);
+      padding-top: var(--space-10);
+    }
+  }
+</style>

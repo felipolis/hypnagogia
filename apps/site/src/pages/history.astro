@@ -1,0 +1,276 @@
+---
+import { faArrowRight, faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
+
+import { getRooms } from '../collection/gallery';
+import { perceptors, releaseMonth, vqgans } from '../collection/models';
+import Icon from '../components/Icon.astro';
+import PageIntro from '../components/PageIntro.astro';
+import Page from '../layouts/Page.astro';
+import { TIMELINE } from '../timeline';
+
+const rooms = await getRooms();
+function roomName(id: string): string {
+  const room = rooms.find((candidate) => candidate.id === id);
+  if (!room) {
+    throw new Error(`The timeline links to the room ${id}, which is not in the gallery.`);
+  }
+  return room.name;
+}
+
+const years = [...new Set(TIMELINE.map((moment) => moment.dateTime.slice(0, 4)))].map((year) => ({
+  year,
+  moments: TIMELINE.filter((moment) => moment.dateTime.startsWith(year)),
+}));
+---
+
+<Page
+  title="History"
+  description="How VQGAN+CLIP came to be, how it spread through Colab notebooks and Text2Art, and how diffusion replaced it."
+>
+  <PageIntro eyebrow="History" title="Twenty months of dreaming in public">
+    <p>
+      For a while, between two research papers and the diffusion models that followed them, making
+      an image from words meant opening a notebook someone shared, typing a prompt, and watching it
+      melt into shape. This is how that time went.
+    </p>
+  </PageIntro>
+
+  <div class="container timeline">
+    {
+      years.map(({ year, moments }) => (
+        <section class="year" data-reveal>
+          <h2>{year}</h2>
+          <ol>
+            {moments.map((moment) => (
+              <li class="moment">
+                <time datetime={moment.dateTime}>{moment.when}</time>
+                <h3>{moment.title}</h3>
+                <p>{moment.text}</p>
+                <p class="links">
+                  <a href={moment.source.href} rel="external">
+                    {moment.source.label} <Icon icon={faArrowUpRightFromSquare} />
+                  </a>
+                  {moment.room && (
+                    <a href={`/gallery/${moment.room}/`}>
+                      {roomName(moment.room)} <Icon icon={faArrowRight} />
+                    </a>
+                  )}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))
+    }
+  </div>
+
+  <section class="container models" data-reveal>
+    <div class="text">
+      <p class="eyebrow">The models here</p>
+      <h2>Every painter and critic of the time</h2>
+      <p>
+        Hypnagogia dreams with the models people used back then, and nothing newer. Pick any pair in
+        the Atelier.
+      </p>
+    </div>
+    <div class="tables">
+      <table>
+        <caption class="eyebrow">Painters · VQGAN</caption>
+        <thead>
+          <tr>
+            <th scope="col">Model</th>
+            <th scope="col">Learned from</th>
+            <th scope="col">Pieces</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            vqgans.map((model) => (
+              <tr>
+                <th scope="row">{model.name}</th>
+                <td>{model.trainedOn}</td>
+                <td>{model.codes.toLocaleString('en')}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+      <table>
+        <caption class="eyebrow">Critics · CLIP</caption>
+        <thead>
+          <tr>
+            <th scope="col">Model</th>
+            <th scope="col">Published</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            perceptors.map((model) => (
+              <tr>
+                <th scope="row">{model.name}</th>
+                <td>{releaseMonth(model)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Page>
+
+<style>
+  .timeline {
+    display: grid;
+    gap: var(--space-16);
+    padding-block: var(--space-12) var(--space-16);
+  }
+
+  .year {
+    display: grid;
+    grid-template-columns: var(--column-card) minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+
+  .year h2 {
+    position: sticky;
+    top: var(--space-24);
+    align-self: start;
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-black);
+    color: var(--color-peach);
+  }
+
+  ol {
+    display: grid;
+    gap: var(--space-10);
+    max-width: var(--text-width);
+    padding: 0 0 0 var(--space-8);
+    border-left: var(--border-width) solid var(--color-line-strong);
+    list-style: none;
+  }
+
+  .moment {
+    position: relative;
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  /* A dot on the line for each moment. */
+  .moment::before {
+    content: '';
+    position: absolute;
+    top: var(--space-1);
+    left: calc(-1 * var(--space-8) - var(--space-2) / 2 - var(--border-width) / 2);
+    width: var(--space-2);
+    height: var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--color-action);
+    box-shadow: 0 0 0 var(--space-1) var(--color-night);
+  }
+
+  time {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--color-text-faint);
+  }
+
+  h3 {
+    font-size: var(--text-xl);
+  }
+
+  .moment p {
+    color: var(--color-text-muted);
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    font-size: var(--text-sm);
+  }
+
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-text);
+  }
+
+  .links a:hover {
+    color: var(--color-peach);
+  }
+
+  .models {
+    display: grid;
+    gap: var(--space-8);
+    padding-block: var(--space-16);
+    border-top: var(--border-width) solid var(--color-line);
+  }
+
+  .text {
+    display: grid;
+    gap: var(--space-4);
+    max-width: var(--text-width);
+  }
+
+  .text h2 {
+    font-size: var(--text-2xl);
+  }
+
+  .text p:not(.eyebrow) {
+    color: var(--color-text-muted);
+  }
+
+  .tables {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-room)), 1fr));
+    align-items: start;
+    gap: var(--space-8);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+
+  caption {
+    padding-bottom: var(--space-3);
+    text-align: left;
+  }
+
+  th,
+  td {
+    padding: var(--space-3) var(--space-4) var(--space-3) 0;
+    border-bottom: var(--border-width) solid var(--color-line);
+    text-align: left;
+  }
+
+  thead th {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-faint);
+  }
+
+  tbody th {
+    font-weight: var(--weight-medium);
+  }
+
+  td {
+    color: var(--color-text-muted);
+  }
+
+  @media (width < 48rem) {
+    .year {
+      grid-template-columns: 1fr;
+      gap: var(--space-4);
+    }
+
+    .year h2 {
+      position: static;
+    }
+  }
+</style>

@@ -1,8 +1,7 @@
 name: Site
 
 # Deploys the website to Cloudflare whenever what it is built from changes on
-# `main`. CI checks it on every push and pull request. New releases need no
-# deploy: the page reads the latest release in the visitor's browser.
+# `main`. CI checks it on every push and pull request.
 #
 # Needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets.
 on:
@@ -10,8 +9,10 @@ on:
     branches: [main]
     paths:
       - 'apps/site/**'
-      # The design system, the model catalog and the release files the site shares.
+      # The design system and the release files the site shares.
       - 'packages/**'
+      # The engine's catalog, which the site presents the models from.
+      - 'engine/src/hypnagogia_engine/catalog.json'
       # The artworks the gallery shows, and the brand.
       - 'collection/**'
       - 'brand/**'

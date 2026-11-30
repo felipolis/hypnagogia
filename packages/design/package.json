@@ -1,0 +1,11 @@
+{
+  "name": "@hypnagogia/design",
+  "private": true,
+  "description": "Hypnagogia's design system: the tokens and base styles the website and the desktop Atelier share.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./src/tokens.css",
+    "./base.css": "./src/base.css"
+  }
+}

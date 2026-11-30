@@ -1,0 +1,182 @@
+---
+import { faArrowLeft, faArrowRight } from '@fortawesome/free-solid-svg-icons';
+import type { GetStaticPaths } from 'astro';
+
+import { getRooms, type Room, type Work } from '../../../collection/gallery';
+import CommandLine from '../../../components/CommandLine.astro';
+import DreamPlayer from '../../../components/DreamPlayer.astro';
+import Icon from '../../../components/Icon.astro';
+import RecipeList from '../../../components/RecipeList.astro';
+import Page from '../../../layouts/Page.astro';
+import { COLAB_ATELIER } from '../../../site';
+
+export const getStaticPaths = (async () => {
+  const rooms = await getRooms();
+  return rooms.flatMap((room) =>
+    room.works.map((work, index) => ({
+      params: { room: room.id, work: work.slug },
+      props: {
+        room,
+        work,
+        previous: room.works[index - 1],
+        next: room.works[index + 1],
+      },
+    })),
+  );
+}) satisfies GetStaticPaths;
+
+interface Props {
+  room: Room;
+  work: Work;
+  previous: Work | undefined;
+  next: Work | undefined;
+}
+
+const { room, work, previous, next } = Astro.props;
+const { recipe } = work;
+// The engine's command line, which dreams this work again from the same recipe.
+const command = [
+  `hypnagogia dream "${work.title}"`,
+  `--vqgan ${recipe.vqgan} --perceptor ${recipe.perceptor}`,
+  `--size ${String(recipe.width)}x${String(recipe.height)} --iterations ${String(recipe.iterations)}`,
+  `--seed ${String(recipe.seed)} --out dream`,
+].join(' \\\n  ');
+---
+
+<Page title={work.title} description={`“${work.title}”, a VQGAN+CLIP dream in ${room.name}.`}>
+  <article class="container work">
+    <a class="back" href={`/gallery/${room.id}/`}><Icon icon={faArrowLeft} /> {room.name}</a>
+
+    <div class="layout">
+      <div class="player" style={`--shape: ${String(recipe.width)} / ${String(recipe.height)}`}>
+        <DreamPlayer work={work} controls />
+      </div>
+
+      <div class="details">
+        <p class="eyebrow">{room.name}</p>
+        <h1>{work.title}</h1>
+        <RecipeList recipe={recipe} />
+
+        <section class="again">
+          <h2>Dream it again</h2>
+          <p>
+            Same prompt, same models, same seed: the Atelier dreams this very image again. On another
+            graphics card it may differ in the smallest details.
+          </p>
+          <a class="button button-action" href={COLAB_ATELIER}>Open the Atelier in Colab</a>
+          <div class="command">
+            <CommandLine label="Or with the engine's command line" command={command} />
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <nav class="siblings" aria-label="More in this room">
+      {
+        previous && (
+          <a href={`/gallery/${room.id}/${previous.slug}/`}>
+            <Icon icon={faArrowLeft} /> {previous.title}
+          </a>
+        )
+      }
+      {
+        next && (
+          <a class="next" href={`/gallery/${room.id}/${next.slug}/`}>
+            {next.title} <Icon icon={faArrowRight} />
+          </a>
+        )
+      }
+    </nav>
+  </article>
+</Page>
+
+<style>
+  .work {
+    display: grid;
+    gap: var(--space-8);
+    padding-top: var(--space-10);
+  }
+
+  .back,
+  .siblings a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+
+  .back:hover,
+  .siblings a:hover {
+    color: var(--color-text);
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-12);
+  }
+
+  /* Tall dreams stay within the screen instead of filling the column. */
+  .player {
+    /* The share of the screen height a dream may take, leaving room for the header. */
+    --viewport-share: 0.78;
+    width: min(100%, calc(var(--viewport-share) * 100dvh * (var(--shape))));
+    justify-self: center;
+  }
+
+  .details {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  h1 {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-black);
+  }
+
+  .again {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+    padding: var(--space-6);
+    border: var(--border-width) solid var(--color-line);
+    border-radius: var(--radius-lg);
+    background: var(--color-night-raised);
+  }
+
+  h2 {
+    font-size: var(--text-xl);
+  }
+
+  .again p {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .command {
+    width: 100%;
+    margin-top: var(--space-2);
+  }
+
+  .siblings {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-6);
+    padding-top: var(--space-8);
+    border-top: var(--border-width) solid var(--color-line);
+  }
+
+  .siblings .next {
+    margin-left: auto;
+    text-align: right;
+  }
+
+  @media (width < 56rem) {
+    .layout {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

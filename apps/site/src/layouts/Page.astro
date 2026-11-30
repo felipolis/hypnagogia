@@ -1,0 +1,56 @@
+---
+import '../styles/global.css';
+
+import { getImage } from 'astro:assets';
+
+import icon from '$brand/icon.png';
+
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import { DESCRIPTION, NAME, TAGLINE } from '../site';
+
+interface Props {
+  /** The page's own title; the home page leaves it out. */
+  title?: string;
+  description?: string;
+}
+
+const { title, description = DESCRIPTION } = Astro.props;
+const FAVICON_SIZE = 64;
+const TOUCH_ICON_SIZE = 180;
+const favicon = await getImage({ src: icon, width: FAVICON_SIZE, format: 'png' });
+const touchIcon = await getImage({ src: icon, width: TOUCH_ICON_SIZE, format: 'png' });
+const fullTitle = title ? `${title} · ${NAME}` : `${NAME} · ${TAGLINE}`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0c0618" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" type="image/png" href={favicon.src} />
+    <link rel="apple-touch-icon" href={touchIcon.src} />
+    <!-- Reveal animations only hide content once scripts can show it again. -->
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+  <body>
+    <SiteHeader />
+    <main>
+      <slot />
+    </main>
+    <SiteFooter />
+    <script>
+      import { revealOnScroll } from '../scripts/reveal';
+
+      revealOnScroll();
+    </script>
+  </body>
+</html>

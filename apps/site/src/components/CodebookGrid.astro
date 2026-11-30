@@ -1,0 +1,62 @@
+---
+/**
+ * A dream with VQGAN's grid drawn over it: each cell is one piece picked from the codebook.
+ * The grid is the real one, the size of the pieces of the VQGAN that painted it.
+ */
+import type { Work } from '../collection/gallery';
+import { vqgan } from '../collection/models';
+
+interface Props {
+  work: Work;
+}
+
+const { work } = Astro.props;
+const { recipe } = work;
+const painter = vqgan(recipe.vqgan);
+const columns = recipe.width / painter.pieceSize;
+const rows = recipe.height / painter.pieceSize;
+---
+
+<figure class="codebook">
+  <div class="frame" style={`--columns: ${String(columns)}; --rows: ${String(rows)}`}>
+    <img src={work.image} alt={work.title} width={recipe.width} height={recipe.height} loading="lazy" />
+    <div class="grid" aria-hidden="true"></div>
+  </div>
+  <figcaption>
+    {columns} × {rows} pieces of {painter.pieceSize} × {painter.pieceSize} pixels, each one of the
+    {painter.codes.toLocaleString('en')} in {painter.name}'s codebook.
+  </figcaption>
+</figure>
+
+<style>
+  .codebook {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-artwork);
+  }
+
+  img {
+    width: 100%;
+    height: auto;
+  }
+
+  .grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, var(--color-line-strong) var(--border-width), transparent var(--border-width)),
+      linear-gradient(to bottom, var(--color-line-strong) var(--border-width), transparent var(--border-width));
+    background-size: calc(100% / var(--columns)) calc(100% / var(--rows));
+  }
+
+  figcaption {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+</style>

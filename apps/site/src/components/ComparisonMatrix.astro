@@ -1,0 +1,116 @@
+---
+/**
+ * The Comparison Room as a table: one prompt and one seed, a row per VQGAN and a column per
+ * CLIP. Pairs not dreamed yet say why.
+ */
+import type { Work } from '../collection/gallery';
+import { perceptors, vqgans } from '../collection/models';
+
+interface Props {
+  works: Work[];
+}
+
+const { works } = Astro.props;
+const byPair = new Map(works.map((work) => [`${work.recipe.vqgan}--${work.recipe.perceptor}`, work]));
+const prompt = works[0]?.title ?? '';
+---
+
+<figure class="matrix" style={`--columns: ${String(perceptors.length)}`}>
+  <div class="scroll">
+    <table>
+      <caption class="eyebrow">“{prompt}”, seed {works[0]?.recipe.seed}</caption>
+      <thead>
+        <tr>
+          <th scope="col"><span class="visually-hidden">VQGAN</span></th>
+          {perceptors.map((model) => <th scope="col">{model.name}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {
+          vqgans.map((painter) => (
+            <tr>
+              <th scope="row">{painter.name}</th>
+              {perceptors.map((critic) => {
+                const work = byPair.get(`${painter.id}--${critic.id}`);
+                return (
+                  <td>
+                    {work ? (
+                      <a href={`/gallery/${work.room}/${work.slug}/`}>
+                        <img
+                          src={work.image}
+                          alt={`${painter.name} judged by ${critic.name}`}
+                          loading="lazy"
+                        />
+                      </a>
+                    ) : (
+                      <span class="pending">Needs a larger GPU; coming soon</span>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+</figure>
+
+<style>
+  .scroll {
+    --matrix-cell: 7rem;
+    overflow-x: auto;
+  }
+
+  table {
+    border-spacing: var(--space-2);
+    min-width: calc(var(--columns) * var(--matrix-cell));
+  }
+
+  caption {
+    padding-bottom: var(--space-3);
+    text-align: left;
+  }
+
+  th {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  td {
+    width: calc(100% / var(--columns));
+    padding: 0;
+  }
+
+  td a,
+  td img,
+  .pending {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+  }
+
+  td img {
+    object-fit: cover;
+    transition: transform var(--duration-medium) var(--ease-drift);
+  }
+
+  td a:hover img {
+    transform: scale(var(--scale-lift));
+  }
+
+  .pending {
+    display: grid;
+    place-items: center;
+    padding: var(--space-2);
+    border: var(--border-width) dashed var(--color-line-strong);
+    font-size: var(--text-xs);
+    text-align: center;
+    color: var(--color-text-faint);
+  }
+</style>

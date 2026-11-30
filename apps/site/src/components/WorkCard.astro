@@ -1,0 +1,82 @@
+---
+/**
+ * One work in a gallery: its final image, which plays the video of the dream forming
+ * while it is hovered or focused, and its prompt and recipe in short.
+ */
+import type { Work } from '../collection/gallery';
+
+interface Props {
+  work: Work;
+}
+
+const { work } = Astro.props;
+const { recipe } = work;
+---
+
+<a class="card" href={`/gallery/${work.room}/${work.slug}/`} data-dream>
+  <div class="frame" style={`aspect-ratio: ${String(recipe.width)} / ${String(recipe.height)}`}>
+    <img src={work.image} alt={work.title} width={recipe.width} height={recipe.height} loading="lazy" />
+    <video src={work.video} muted playsinline loop preload="none" aria-hidden="true"></video>
+  </div>
+  <p class="title">{work.title}</p>
+  <p class="meta">seed {recipe.seed} · {recipe.vqgan} × {recipe.perceptor}</p>
+</a>
+
+<script>
+  import { playDreamsOnHover } from '../scripts/dreams';
+
+  playDreamsOnHover();
+</script>
+
+<style>
+  .card {
+    display: grid;
+    gap: var(--space-2);
+    text-decoration: none;
+  }
+
+  .frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-artwork);
+  }
+
+  .frame img,
+  .frame video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition:
+      transform var(--duration-slow) var(--ease-drift),
+      opacity var(--duration-medium) ease;
+  }
+
+  .frame video {
+    opacity: 0;
+  }
+
+  .card:is(:hover, :focus-visible) .frame img,
+  .card:is(:hover, :focus-visible) .frame video {
+    transform: scale(var(--scale-lift));
+  }
+
+  .card[data-playing] .frame video {
+    opacity: 1;
+  }
+
+  .title {
+    margin-top: var(--space-2);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-snug);
+  }
+
+  .meta {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-text-faint);
+  }
+</style>

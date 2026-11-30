@@ -1,0 +1,65 @@
+---
+/** Commands to type in a terminal, with a button that copies them. */
+import { faCopy, faTerminal } from '@fortawesome/free-solid-svg-icons';
+
+import Icon from './Icon.astro';
+
+interface Props {
+  label: string;
+  command: string;
+}
+
+const { label, command } = Astro.props;
+---
+
+<div class="command">
+  <p class="eyebrow"><Icon icon={faTerminal} /> {label}</p>
+  <pre><code data-command>{command}</code></pre>
+  <button class="copy" type="button" data-copy-command>
+    <Icon icon={faCopy} /> <span data-copy-label>Copy</span>
+  </button>
+</div>
+
+<script>
+  import { copyCommands } from '../scripts/copy';
+
+  copyCommands();
+</script>
+
+<style>
+  .command {
+    display: grid;
+    gap: var(--space-2);
+    width: 100%;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-text-faint);
+  }
+
+  pre {
+    overflow-x: auto;
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-night);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: var(--leading-normal);
+  }
+
+  .copy {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border: var(--border-width) solid var(--color-line-strong);
+    border-radius: var(--radius-full);
+    background: none;
+    font-size: var(--text-xs);
+    cursor: pointer;
+  }
+</style>

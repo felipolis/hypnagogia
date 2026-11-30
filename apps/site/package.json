@@ -1,0 +1,29 @@
+{
+  "name": "@hypnagogia/site",
+  "private": true,
+  "description": "Hypnagogia's website: the gallery of the collection, how its dreams are made, and the Atelier.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@fontsource-variable/hanken-grotesk": "^5.3.0",
+    "@fontsource-variable/syne": "^5.3.0",
+    "@fortawesome/fontawesome-common-types": "^7.3.1",
+    "@fortawesome/free-brands-svg-icons": "^7.3.1",
+    "@fortawesome/free-solid-svg-icons": "^7.3.1",
+    "@hypnagogia/design": "workspace:*",
+    "astro": "^7.4.13"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "catalog:",
+    "wrangler": "^4.169.1"
+  }
+}

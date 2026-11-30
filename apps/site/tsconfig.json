@@ -1,0 +1,12 @@
+{
+  "extends": "astro/tsconfigs/strictest",
+  "compilerOptions": {
+    "paths": {
+      "$brand/*": ["../../brand/*"],
+      "$collection/*": ["../../collection/*"],
+      "$engine/*": ["../../engine/src/hypnagogia_engine/*"]
+    }
+  },
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist"]
+}

@@ -1,0 +1,99 @@
+---
+/**
+ * A dream forming from noise, looping, with the iteration it has reached. Visitors who ask
+ * for less motion see the finished image, and can press play where there are controls.
+ */
+import type { Work } from '../collection/gallery';
+
+interface Props {
+  work: Work;
+  /** Show the player's controls, to pause or scrub through the iterations. */
+  controls?: boolean;
+}
+
+const { work, controls = false } = Astro.props;
+const { recipe } = work;
+---
+
+<figure class="dream" data-iterations={recipe.iterations}>
+  <div class="glow" aria-hidden="true"></div>
+  <video
+    src={work.video}
+    poster={work.image}
+    width={recipe.width}
+    height={recipe.height}
+    muted
+    loop
+    playsinline
+    controls={controls}
+    preload="metadata"
+    aria-label={`The dream "${work.title}" forming from noise`}
+  ></video>
+  <figcaption>
+    <span class="prompt">“{work.title}”</span>
+    <span class="progress" aria-hidden="true"><span data-progress-bar></span></span>
+    <span class="meta">
+      iteration <span data-iteration>{recipe.iterations}</span> / {recipe.iterations} · seed {recipe.seed}
+    </span>
+  </figcaption>
+</figure>
+
+<script>
+  import { followIterations } from '../scripts/iterations';
+
+  followIterations();
+</script>
+
+<style>
+  .dream {
+    position: relative;
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .glow {
+    position: absolute;
+    inset: calc(-1 * var(--space-16));
+    z-index: -1;
+    background: var(--glow-moon), var(--glow-violet);
+    filter: blur(var(--blur-veil));
+  }
+
+  video {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-artwork);
+  }
+
+  figcaption {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .prompt {
+    font-weight: var(--weight-medium);
+  }
+
+  .progress {
+    height: var(--space-px);
+    border-radius: var(--radius-full);
+    background: var(--color-line);
+    overflow: hidden;
+  }
+
+  .progress span {
+    display: block;
+    height: 100%;
+    transform-origin: left;
+    transform: scaleX(var(--done, 1));
+    background: var(--gradient-dusk);
+  }
+
+  .meta {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-text-faint);
+  }
+</style>

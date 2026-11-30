@@ -1,0 +1,98 @@
+/*
+  The website's shared styles: the design system's tokens and base, the bundled fonts, and
+  the few patterns every page uses. Everything else is scoped to its component.
+*/
+@import '@fontsource-variable/syne';
+@import '@fontsource-variable/hanken-grotesk';
+@import '@fontsource-variable/geist-mono';
+@import '@hypnagogia/design/tokens.css';
+@import '@hypnagogia/design/base.css';
+
+body {
+  /* The night sky, with the moon's glow low on the horizon. */
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgb(64 38 102 / 0.55), transparent 60%),
+    var(--color-night);
+  background-attachment: fixed;
+}
+
+/* Glows may spread past the page edges; they never make it scroll sideways. */
+main {
+  overflow-x: clip;
+}
+
+.container {
+  width: min(100% - 2 * var(--gutter), var(--page-width));
+  margin-inline: auto;
+}
+
+/* The small uppercase label Text2Art put over every field. */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-peach);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-6);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-full);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    transform var(--duration-fast) ease;
+}
+
+.button:hover {
+  transform: translateY(calc(-1 * var(--hover-rise)));
+}
+
+.button-action {
+  background: var(--color-action);
+  color: var(--color-on-action);
+}
+
+.button-action:hover {
+  background: var(--color-action-hover);
+}
+
+.button-ghost {
+  border-color: var(--color-line-strong);
+  color: var(--color-text);
+}
+
+.button-ghost:hover {
+  border-color: var(--color-text-muted);
+}
+
+/* Content rises in as it scrolls into view, once scripts can reveal it. */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(var(--rise-distance));
+  transition:
+    opacity var(--duration-slow) var(--ease-drift),
+    transform var(--duration-slow) var(--ease-drift);
+}
+
+.js [data-reveal].revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/* Read by screen readers, hidden from sight. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

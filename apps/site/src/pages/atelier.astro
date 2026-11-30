@@ -1,0 +1,240 @@
+---
+import { faGithub } from '@fortawesome/free-brands-svg-icons';
+import { faArrowRight, faCode, faDesktop, faGlobe } from '@fortawesome/free-solid-svg-icons';
+
+import CommandLine from '../components/CommandLine.astro';
+import Icon from '../components/Icon.astro';
+import PageIntro from '../components/PageIntro.astro';
+import Page from '../layouts/Page.astro';
+import { COLAB_ATELIER, REPOSITORY } from '../site';
+
+const INSTALL = [
+  `git clone ${REPOSITORY}.git`,
+  'cd hypnagogia/engine',
+  'uv sync',
+  'uv run hypnagogia dream "a lighthouse in a sea of clouds" --seed 7 --out dreams/lighthouse',
+].join('\n');
+
+/** What a dreamer can change, in the order the Atelier asks for it. */
+const SETTINGS = [
+  {
+    name: 'Prompts',
+    text: 'What to dream. Separate several with “|”, and end one with “:2” to make it count twice or “:-1” to steer away from it.',
+  },
+  {
+    name: 'Painter',
+    text: 'Which VQGAN paints, and so the texture of the dream. ImageNet 16384 is the classic look.',
+  },
+  {
+    name: 'Critic',
+    text: 'Which CLIP judges. Each sees the prompt differently, and the larger ones need more memory.',
+  },
+  {
+    name: 'Size',
+    text: 'Width and height in pixels. Memory grows with them, so start small.',
+  },
+  {
+    name: 'Iterations',
+    text: 'How many nudges. More lets the image settle further, up to a point.',
+  },
+  {
+    name: 'Step size',
+    text: 'How far each nudge goes. Bigger steps dream faster and wilder.',
+  },
+  {
+    name: 'Cutouts',
+    text: 'How many crops CLIP judges at each step. More is steadier, and slower.',
+  },
+  {
+    name: 'Cut power',
+    text: 'Above 1, the crops tend to be smaller, and details multiply across the image.',
+  },
+  {
+    name: 'Seed',
+    text: 'Where the noise starts. The same recipe with the same seed dreams the same image.',
+  },
+  {
+    name: 'Starting image',
+    text: 'Begin from a picture instead of noise; its weight keeps the dream close to it.',
+  },
+] as const;
+---
+
+<Page
+  title="Atelier"
+  description="Dream your own VQGAN+CLIP images: in your browser with Google Colab, or on your own computer."
+>
+  <PageIntro eyebrow="The Atelier" title="Dream your own">
+    <p>
+      Write a prompt, choose the painter and the critic, and turn the same knobs the 2021 notebooks
+      had. Hypnagogia has no servers to dream on: your dreams are made on a graphics card you choose,
+      and stay yours.
+    </p>
+  </PageIntro>
+
+  <div class="container ways">
+    <section class="way featured" data-reveal>
+      <Icon class="mark" icon={faGlobe} />
+      <p class="eyebrow">Available now</p>
+      <h2>In your browser</h2>
+      <p>
+        The Atelier notebook runs on Google Colab, where Google lends you a graphics card for free
+        within its limits. A Google account is all you need.
+      </p>
+      <a class="button button-action" href={COLAB_ATELIER}>Open the Atelier in Colab <Icon icon={faArrowRight} /></a>
+    </section>
+
+    <section class="way" data-reveal>
+      <Icon class="mark" icon={faDesktop} />
+      <p class="eyebrow">Coming soon</p>
+      <h2>On your computer</h2>
+      <p>
+        A desktop app for Windows, macOS and Linux that dreams on your own graphics card, with no
+        notebook in sight. It is being built.
+      </p>
+      <a class="button button-ghost" href={REPOSITORY}><Icon icon={faGithub} /> Follow it on GitHub</a>
+    </section>
+
+    <section class="way terminal" data-reveal>
+      <div class="about">
+        <Icon class="mark" icon={faCode} />
+        <p class="eyebrow">For developers</p>
+        <h2>From a terminal</h2>
+        <p>
+          The engine behind both is a Python package with a command line. It needs
+          <a href="https://docs.astral.sh/uv/">uv</a>, which installs the right Python and PyTorch by
+          itself.
+        </p>
+      </div>
+      <CommandLine label="Dream from a terminal" command={INSTALL} />
+    </section>
+  </div>
+
+  <section class="container settings" data-reveal>
+    <div class="text">
+      <p class="eyebrow">Lab mode</p>
+      <h2>Every knob, explained</h2>
+      <p>
+        The notebooks of 2021 handed you a wall of numbers. These are the same numbers, with what each
+        one does. Every work in the gallery lists the ones it was made with.
+      </p>
+      <p>
+        Memory is the limit. On an 8 GB laptop card, a 400 × 400 dream with the default models fits;
+        RN50x4, RN50x16, RN50x64 and ViT-L/14 do not, even at 256 × 256.
+      </p>
+    </div>
+    <dl>
+      {
+        SETTINGS.map((setting) => (
+          <div>
+            <dt>{setting.name}</dt>
+            <dd>{setting.text}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+</Page>
+
+<style>
+  .ways {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: var(--space-6);
+    padding-bottom: var(--space-16);
+  }
+
+  .way {
+    display: grid;
+    justify-items: start;
+    align-content: start;
+    gap: var(--space-4);
+    padding: var(--space-8);
+    border: var(--border-width) solid var(--color-line);
+    border-radius: var(--radius-lg);
+    background: var(--color-night-raised);
+  }
+
+  .way.featured {
+    border-color: var(--color-line-strong);
+    background: var(--glow-violet), var(--color-night-raised);
+  }
+
+  .terminal {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    align-items: start;
+    gap: var(--space-8);
+  }
+
+  .about {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+  }
+
+  .way :global(.mark) {
+    font-size: var(--text-2xl);
+    color: var(--color-peach);
+  }
+
+  h2 {
+    font-size: var(--text-xl);
+  }
+
+  .way p:not(.eyebrow),
+  .text p:not(.eyebrow) {
+    color: var(--color-text-muted);
+  }
+
+  .way a:not(.button) {
+    color: var(--color-text);
+  }
+
+  .settings {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    align-items: start;
+    gap: var(--space-12);
+    padding-block: var(--space-16);
+    border-top: var(--border-width) solid var(--color-line);
+  }
+
+  .text {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .text h2 {
+    font-size: var(--text-2xl);
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--column-card)), 1fr));
+    gap: var(--space-6) var(--space-8);
+  }
+
+  dt {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--color-peach);
+  }
+
+  dd {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  @media (width < 56rem) {
+    .ways,
+    .terminal,
+    .settings {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,75 @@
+---
+import type { GetStaticPaths } from 'astro';
+
+import { getRooms, type Room } from '../../../collection/gallery';
+import PageIntro from '../../../components/PageIntro.astro';
+import WorksGrid from '../../../components/WorksGrid.astro';
+import Page from '../../../layouts/Page.astro';
+
+export const getStaticPaths = (async () => {
+  const rooms = await getRooms();
+  return rooms.map((room) => ({ params: { room: room.id }, props: { room, rooms } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  room: Room;
+  rooms: Room[];
+}
+
+const { room, rooms } = Astro.props;
+---
+
+<Page title={room.name} description={room.description}>
+  <PageIntro eyebrow={`Room · ${String(room.works.length)} works`} title={room.name}>
+    <p>{room.description}</p>
+  </PageIntro>
+
+  <div class="container">
+    <WorksGrid works={room.works} />
+  </div>
+
+  <nav class="container others" aria-label="Other rooms">
+    <p class="eyebrow">Other rooms</p>
+    <ul>
+      {
+        rooms
+          .filter((other) => other.id !== room.id)
+          .map((other) => (
+            <li>
+              <a href={`/gallery/${other.id}/`}>{other.name}</a>
+            </li>
+          ))
+      }
+    </ul>
+  </nav>
+</Page>
+
+<style>
+  .others {
+    display: grid;
+    gap: var(--space-4);
+    margin-top: var(--space-section);
+  }
+
+  .others ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  .others a {
+    display: inline-block;
+    padding: var(--space-2) var(--space-4);
+    border: var(--border-width) solid var(--color-line-strong);
+    border-radius: var(--radius-full);
+    font-size: var(--text-sm);
+    text-decoration: none;
+    transition: border-color var(--duration-fast) ease;
+  }
+
+  .others a:hover {
+    border-color: var(--color-action);
+  }
+</style>

@@ -1,0 +1,73 @@
+---
+import { faArrowRight } from '@fortawesome/free-solid-svg-icons';
+
+import { getRooms } from '../../collection/gallery';
+import Icon from '../../components/Icon.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import WorksGrid from '../../components/WorksGrid.astro';
+import Page from '../../layouts/Page.astro';
+
+const rooms = await getRooms();
+const total = rooms.reduce((sum, room) => sum + room.works.length, 0);
+---
+
+<Page title="Gallery">
+  <PageIntro eyebrow={`${String(total)} works · ${String(rooms.length)} rooms`} title="The gallery">
+    <p>
+      Every work here was dreamed from its prompt alone, with the models and settings people used in
+      2021. Hover one to watch it form from noise; open it for its recipe.
+    </p>
+  </PageIntro>
+
+  {
+    rooms.map((room) => (
+      <section class="container room" id={room.id}>
+        <header class="room-header" data-reveal>
+          <div>
+            <h2>{room.name}</h2>
+            <p>{room.description}</p>
+          </div>
+          <a href={`/gallery/${room.id}/`}>
+            Enter the room <Icon icon={faArrowRight} />
+          </a>
+        </header>
+        <WorksGrid works={room.works} />
+      </section>
+    ))
+  }
+</Page>
+
+<style>
+  .room {
+    display: grid;
+    gap: var(--space-8);
+    padding-block: var(--space-12);
+    border-top: var(--border-width) solid var(--color-line);
+  }
+
+  .room-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  h2 {
+    font-size: var(--text-2xl);
+  }
+
+  .room-header p {
+    color: var(--color-text-muted);
+  }
+
+  .room-header a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-peach);
+    text-decoration: none;
+  }
+</style>

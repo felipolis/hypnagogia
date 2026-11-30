@@ -1,0 +1,85 @@
+---
+/**
+ * The cutouts, live: random square crops of a dream, flipped and turned the way the engine
+ * augments them, redrawn every few seconds. CLIP judges dozens of these at each step.
+ */
+import type { Work } from '../collection/gallery';
+
+interface Props {
+  work: Work;
+  /** CLIP's input size, the smallest crop the engine takes. */
+  cutSize: number;
+}
+
+const CROPS_SHOWN = 8;
+const CROP_ROWS = 2;
+const { work, cutSize } = Astro.props;
+const { recipe } = work;
+---
+
+<figure
+  class="cutouts"
+  style={`--crop-columns: ${String(CROPS_SHOWN / CROP_ROWS)}`}
+  data-cutouts
+  data-image={work.image}
+  data-width={recipe.width}
+  data-height={recipe.height}
+  data-cut-size={cutSize}
+  data-cut-power={recipe.cutPower}
+>
+  <div class="source">
+    <img src={work.image} alt={work.title} width={recipe.width} height={recipe.height} loading="lazy" />
+  </div>
+  <ul class="crops" aria-hidden="true">
+    {Array.from({ length: CROPS_SHOWN }, () => <li></li>)}
+  </ul>
+  <figcaption>
+    {CROPS_SHOWN} of the {recipe.cutouts} crops CLIP judged at one step of “{work.title}”: every size, some
+    flipped, some turned.
+  </figcaption>
+</figure>
+
+<script>
+  import { animateCutouts } from '../scripts/cutouts';
+
+  animateCutouts();
+</script>
+
+<style>
+  .cutouts {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .source img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-artwork);
+  }
+
+  .crops {
+    display: grid;
+    grid-template-columns: repeat(var(--crop-columns), minmax(0, 1fr));
+    gap: var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  .crops li {
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    background-repeat: no-repeat;
+    box-shadow: 0 0 0 var(--border-width) var(--color-line);
+    transition:
+      background-position var(--duration-slow) var(--ease-drift),
+      background-size var(--duration-slow) var(--ease-drift),
+      transform var(--duration-slow) var(--ease-drift);
+  }
+
+  figcaption {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+</style>

@@ -1,0 +1,20 @@
+---
+import { getRooms } from '../collection/gallery';
+import Page from '../layouts/Page.astro';
+import Hero from '../sections/Hero.astro';
+import Rooms from '../sections/Rooms.astro';
+
+/** The dream that forms on the first screen. */
+const FEATURED = 'strange-creatures/an-owl-with-galaxies-for-eyes';
+
+const rooms = await getRooms();
+const featured = rooms.flatMap((room) => room.works).find((work) => work.id === FEATURED);
+if (!featured) {
+  throw new Error(`The featured work ${FEATURED} is not in the gallery.`);
+}
+---
+
+<Page>
+  <Hero work={featured} />
+  <Rooms rooms={rooms} />
+</Page>

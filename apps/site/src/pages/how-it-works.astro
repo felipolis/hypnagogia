@@ -1,0 +1,219 @@
+---
+import {
+  faArrowRight,
+  faCompass,
+  faCropSimple,
+  faPalette,
+  faRotate,
+} from '@fortawesome/free-solid-svg-icons';
+
+import { getRooms } from '../collection/gallery';
+import { perceptor } from '../collection/models';
+import CodebookGrid from '../components/CodebookGrid.astro';
+import ComparisonMatrix from '../components/ComparisonMatrix.astro';
+import CutoutsDemo from '../components/CutoutsDemo.astro';
+import Icon from '../components/Icon.astro';
+import IterationScrubber from '../components/IterationScrubber.astro';
+import PageIntro from '../components/PageIntro.astro';
+import Page from '../layouts/Page.astro';
+import { COLAB_ATELIER } from '../site';
+
+/** The works this page explains with. */
+const SCRUBBED = 'impossible-architecture/a-cathedral-made-of-coral';
+const GRIDDED = 'melting-horizons/an-island-floating-on-a-sea-of-clouds';
+const CUT = 'strange-creatures/a-whale-swimming-through-a-nebula';
+const COMPARISON_ROOM = 'comparison';
+
+const rooms = await getRooms();
+const works = rooms.flatMap((room) => room.works);
+function work(id: string) {
+  const found = works.find((candidate) => candidate.id === id);
+  if (!found) {
+    throw new Error(`How it works shows ${id}, which is not in the gallery.`);
+  }
+  return found;
+}
+const scrubbed = work(SCRUBBED);
+const gridded = work(GRIDDED);
+const cut = work(CUT);
+const comparison = rooms.find((room) => room.id === COMPARISON_ROOM)?.works ?? [];
+---
+
+<Page
+  title="How it works"
+  description="How VQGAN and CLIP dream an image together: a painter, a critic, and hundreds of small steps."
+>
+  <PageIntro eyebrow="How it works" title="A painter, a critic, and three hundred small steps">
+    <p>
+      VQGAN+CLIP was never trained to draw what you ask. It is two models that were trained for
+      other jobs, set to work on each other. One paints, one judges, and the painting moves a little
+      towards the judge's taste, again and again, until it settles.
+    </p>
+  </PageIntro>
+
+  <section class="container step" data-reveal>
+    <div class="text">
+      <p class="eyebrow">Watch it settle</p>
+      <h2>It starts as noise</h2>
+      <p>
+        Every dream begins as a grey haze of random pieces. Over each iteration the pieces shift,
+        colours gather, shapes appear, and the prompt slowly surfaces. Drag the slider back to see
+        where this cathedral came from.
+      </p>
+    </div>
+    <IterationScrubber work={scrubbed} />
+  </section>
+
+  <section class="container step" data-reveal>
+    <div class="text">
+      <p class="eyebrow">1 · The painter</p>
+      <h2>VQGAN paints with a vocabulary of pieces</h2>
+      <p>
+        VQGAN learned to rebuild photos out of a fixed vocabulary of small image pieces, its
+        <em>codebook</em>. It cannot paint anything outside that vocabulary, which is why every dream
+        has the same thick, slightly smeared texture: it is made of those pieces.
+      </p>
+    </div>
+    <CodebookGrid work={gridded} />
+  </section>
+
+  <section class="container step" data-reveal>
+    <div class="text">
+      <p class="eyebrow">2 · The critic</p>
+      <h2>CLIP judges it through dozens of crops</h2>
+      <p>
+        CLIP learned which pictures go with which words. It never sees the whole painting: at each
+        step the painting is cut into dozens of random crops, of every size, flipped and turned, and
+        CLIP scores how well each one matches the prompt.
+      </p>
+      <p>
+        Every crop wants to look like the whole prompt on its own. That is why these dreams repeat
+        their subject in every corner, and why things melt into each other where crops overlap.
+      </p>
+    </div>
+    <CutoutsDemo work={cut} cutSize={perceptor(cut.recipe.perceptor).inputSize} />
+  </section>
+
+  <section class="container loop" data-reveal>
+    <div class="text">
+      <p class="eyebrow">3 · The loop</p>
+      <h2>Nudge, judge, repeat</h2>
+      <p>
+        Three hundred times over, the painting is nudged a little closer to the words, until it is as
+        close as these two models can get it. That is the dream.
+      </p>
+    </div>
+    <ol class="cycle">
+      <li><Icon icon={faPalette} /> VQGAN turns its pieces into a painting.</li>
+      <li><Icon icon={faCropSimple} /> The painting is cut into crops, and CLIP scores each one against the prompt.</li>
+      <li><Icon icon={faCompass} /> The scores say which way each piece should change to look more like the prompt.</li>
+      <li><Icon icon={faRotate} /> Every piece moves a small step that way, and the loop starts again.</li>
+    </ol>
+  </section>
+
+  <section class="container comparison" data-reveal>
+    <div class="text">
+      <p class="eyebrow">Same prompt, different eyes</p>
+      <h2>Change the painter or the critic, change the dream</h2>
+      <p>
+        One prompt and one seed, painted by every VQGAN and judged by every CLIP. The painter sets the
+        texture; the critic sets what counts as a lighthouse. Some critics even see cartoons in the
+        clouds.
+      </p>
+    </div>
+    <ComparisonMatrix works={comparison} />
+  </section>
+
+  <section class="container closing" data-reveal>
+    <h2>Now dream your own</h2>
+    <p>The Atelier runs this very loop, in your browser through Google Colab or on your own computer.</p>
+    <a class="button button-action" href={COLAB_ATELIER}>Open the Atelier in Colab <Icon icon={faArrowRight} /></a>
+  </section>
+</Page>
+
+<style>
+  .step {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    align-items: center;
+    gap: var(--space-12);
+    padding-block: var(--space-16);
+    border-top: var(--border-width) solid var(--color-line);
+  }
+
+  .text {
+    display: grid;
+    gap: var(--space-4);
+    max-width: var(--text-width);
+  }
+
+  h2 {
+    font-size: var(--text-2xl);
+  }
+
+  .text p {
+    color: var(--color-text-muted);
+  }
+
+  .loop,
+  .comparison {
+    display: grid;
+    /* Lets the comparison table scroll inside the column instead of widening it. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+    padding-block: var(--space-16);
+    border-top: var(--border-width) solid var(--color-line);
+  }
+
+  .cycle {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-card)), 1fr));
+    gap: var(--space-4);
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  .cycle li {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    padding: var(--space-6);
+    border: var(--border-width) solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-night-raised);
+    color: var(--color-text-muted);
+    counter-increment: step;
+  }
+
+  .cycle li::before {
+    content: counter(step, decimal-leading-zero);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-peach);
+  }
+
+  .cycle :global(svg) {
+    font-size: var(--text-xl);
+    color: var(--color-mauve);
+  }
+
+  .closing {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+    padding: clamp(var(--space-6), 5vw, var(--space-12));
+    border-radius: var(--radius-lg);
+    background: var(--glow-violet), var(--color-night-raised);
+  }
+
+  .closing p {
+    color: var(--color-text-muted);
+  }
+
+  @media (width < 56rem) {
+    .step {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
