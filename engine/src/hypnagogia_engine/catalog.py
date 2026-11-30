@@ -1,7 +1,8 @@
 """The models a dream can be made with, read from `catalog.json`.
 
 The catalog is the single list of models in the project: the engine downloads and loads
-what it describes, and the website and the desktop app present the same entries.
+what it describes, and the website and the desktop app present the same entries. Facts only
+the website shows (what a VQGAN was trained on, when a CLIP came out) are left to it.
 """
 
 from functools import cache
@@ -35,6 +36,8 @@ class PerceptorEntry(_Entry):
     name: str
     # The model's name in OpenCLIP, which loads OpenAI's original weights.
     architecture: str
+    # The side of the square images it judges, in pixels, which is the smallest cutout.
+    input_size: int
 
 
 class Defaults(_Entry):

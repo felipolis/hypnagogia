@@ -3,6 +3,9 @@
     {
       "id": "imagenet-16384",
       "name": "ImageNet 16384",
+      "trainedOn": "ImageNet",
+      "codes": 16384,
+      "pieceSize": 16,
       "config": {
         "url": "https://heibox.uni-heidelberg.de/d/a7530b09fed84f80a887/files/?p=%2Fconfigs%2Fmodel.yaml&dl=1",
         "sha256": "00e2c6189926f1d89ecfef73e9598db77981c1982f0555fbade963ffd16143c7",
@@ -17,6 +20,9 @@
     {
       "id": "imagenet-1024",
       "name": "ImageNet 1024",
+      "trainedOn": "ImageNet",
+      "codes": 1024,
+      "pieceSize": 16,
       "config": {
         "url": "https://heibox.uni-heidelberg.de/d/8088892a516d4e3baf92/files/?p=%2Fconfigs%2Fmodel.yaml&dl=1",
         "sha256": "cbd6fa371d07bf5bb960e32186e6e81356accbefdcc722bf94583b6a98bda00c",
@@ -31,6 +37,9 @@
     {
       "id": "gumbel-8192",
       "name": "Gumbel 8192",
+      "trainedOn": "OpenImages",
+      "codes": 8192,
+      "pieceSize": 8,
       "config": {
         "url": "https://heibox.uni-heidelberg.de/d/2e5662443a6b4307b470/files/?p=%2Fconfigs%2Fmodel.yaml&dl=1",
         "sha256": "91110bab325067b37f85d1e75895a837d59c292bae4f3097f80c518714d5caff",
@@ -44,14 +53,65 @@
     }
   ],
   "perceptors": [
-    { "id": "vit-b-32", "name": "ViT-B/32", "architecture": "ViT-B-32" },
-    { "id": "vit-b-16", "name": "ViT-B/16", "architecture": "ViT-B-16" },
-    { "id": "vit-l-14", "name": "ViT-L/14", "architecture": "ViT-L-14" },
-    { "id": "rn50", "name": "RN50", "architecture": "RN50" },
-    { "id": "rn101", "name": "RN101", "architecture": "RN101" },
-    { "id": "rn50x4", "name": "RN50x4", "architecture": "RN50x4" },
-    { "id": "rn50x16", "name": "RN50x16", "architecture": "RN50x16" },
-    { "id": "rn50x64", "name": "RN50x64", "architecture": "RN50x64" }
+    {
+      "id": "vit-b-32",
+      "name": "ViT-B/32",
+      "architecture": "ViT-B-32",
+      "released": "2021-01",
+      "inputSize": 224
+    },
+    {
+      "id": "vit-b-16",
+      "name": "ViT-B/16",
+      "architecture": "ViT-B-16",
+      "released": "2021-07",
+      "inputSize": 224
+    },
+    {
+      "id": "vit-l-14",
+      "name": "ViT-L/14",
+      "architecture": "ViT-L-14",
+      "released": "2022-01",
+      "inputSize": 224
+    },
+    {
+      "id": "rn50",
+      "name": "RN50",
+      "architecture": "RN50",
+      "released": "2021-01",
+      "inputSize": 224
+    },
+    {
+      "id": "rn101",
+      "name": "RN101",
+      "architecture": "RN101",
+      "released": "2021-03",
+      "inputSize": 224
+    },
+    {
+      "id": "rn50x4",
+      "name": "RN50x4",
+      "architecture": "RN50x4",
+      "released": "2021-03",
+      "inputSize": 288
+    },
+    {
+      "id": "rn50x16",
+      "name": "RN50x16",
+      "architecture": "RN50x16",
+      "released": "2021-07",
+      "inputSize": 384
+    },
+    {
+      "id": "rn50x64",
+      "name": "RN50x64",
+      "architecture": "RN50x64",
+      "released": "2022-01",
+      "inputSize": 448
+    }
   ],
-  "defaults": { "vqgan": "imagenet-16384", "perceptor": "vit-b-32" }
+  "defaults": {
+    "vqgan": "imagenet-16384",
+    "perceptor": "vit-b-32"
+  }
 }
