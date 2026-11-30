@@ -2,12 +2,13 @@
 import { FEATURED, getWorks } from '../collection/featured';
 import { getRooms } from '../collection/gallery';
 import Page from '../layouts/Page.astro';
-import Hero from '../sections/Hero.astro';
 import Invitation from '../sections/Invitation.astro';
+import Opening from '../sections/Opening.astro';
 import Rooms from '../sections/Rooms.astro';
 
 /** The Comparison Room is one lighthouse many times over: it belongs to How it works. */
 const COMPARISON_ROOM = 'comparison';
+const ROOMS_ID = 'rooms';
 
 const rooms = (await getRooms()).filter((room) => room.id !== COMPARISON_ROOM);
 const featured = await getWorks(FEATURED);
@@ -15,8 +16,8 @@ const featured = await getWorks(FEATURED);
 
 <Page>
   <div class="home">
-    <Hero works={featured} />
-    <Rooms rooms={rooms} />
+    <Opening works={featured} next={ROOMS_ID} />
+    <Rooms rooms={rooms} id={ROOMS_ID} />
     <Invitation />
   </div>
 </Page>

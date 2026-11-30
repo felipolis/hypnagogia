@@ -1,5 +1,5 @@
 /**
- * Types each prompt of a `[data-prompt-dream]` figure, then plays its dream forming, holds
+ * Types each prompt of a `[data-prompt-dream]` element, then plays its dream forming, holds
  * the finished image for a moment, and moves on to the next prompt, around and around.
  * Visitors who ask for less motion keep the first prompt and its finished image.
  */

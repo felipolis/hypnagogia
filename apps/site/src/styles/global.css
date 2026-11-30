@@ -2,12 +2,23 @@
   The website's shared styles: the design system's tokens and base, the bundled fonts, and
   the few patterns every page uses. Everything else is scoped to its component.
 */
-@import '@fontsource-variable/fraunces/full.css';
-@import '@fontsource-variable/fraunces/full-italic.css';
-@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/cormorant-garamond/wght.css';
+@import '@fontsource-variable/cormorant-garamond/wght-italic.css';
+@import '@fontsource-variable/nunito-sans';
 @import '@fontsource-variable/geist-mono';
 @import '@hypnagogia/design/tokens.css';
 @import '@hypnagogia/design/base.css';
+
+/* Film grain over the whole page, for the warmth of a photograph. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-grain);
+  background-image: var(--grain);
+  opacity: var(--grain-opacity);
+  pointer-events: none;
+}
 
 /* The haze may spread past the page edges; it never makes the page scroll sideways. */
 main {
@@ -22,18 +33,18 @@ main {
 /* The soft italic line that introduces a heading. */
 .eyebrow {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
   font-style: italic;
-  font-variation-settings: var(--display-axes);
-  color: var(--color-peach);
+  color: var(--color-amber);
 }
 
 .button {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-6);
-  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-full);
   font-weight: var(--weight-semibold);
   text-decoration: none;
   transition:

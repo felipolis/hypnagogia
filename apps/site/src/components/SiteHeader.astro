@@ -39,21 +39,39 @@ const current = Astro.url.pathname;
     position: sticky;
     top: 0;
     z-index: var(--layer-header);
+    height: var(--header-height);
     backdrop-filter: blur(var(--blur-veil));
     background: var(--color-night-veil);
   }
 
+  /*
+   * Over the top of a page the header is just words on the dream; the veil gathers behind it
+   * as the page scrolls. Browsers without scroll-driven animations keep the veil throughout.
+   */
+  @supports (animation-timeline: scroll()) {
+    .header {
+      animation: header-veil linear both;
+      animation-timeline: scroll();
+      animation-range: 0 var(--header-height);
+    }
+
+    @keyframes header-veil {
+      from {
+        backdrop-filter: none;
+        background: transparent;
+      }
+    }
+  }
+
   .bar {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-areas: 'brand nav';
+    display: flex;
     align-items: center;
-    gap: var(--space-8);
-    padding-block: var(--space-3);
+    justify-content: space-between;
+    gap: var(--space-6);
+    height: 100%;
   }
 
   .brand {
-    grid-area: brand;
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
@@ -64,12 +82,7 @@ const current = Astro.url.pathname;
     font-family: var(--font-display);
     font-size: var(--text-xl);
     font-style: italic;
-    font-variation-settings: var(--display-axes);
-  }
-
-  nav {
-    grid-area: nav;
-    justify-self: end;
+    font-weight: var(--weight-medium);
   }
 
   ul {
@@ -91,29 +104,15 @@ const current = Astro.url.pathname;
     color: var(--color-text);
   }
 
-  /* On narrow screens the pages move to a row of their own under the name. */
+  /* On narrow screens the moon alone stands for the name, so the pages fit beside it. */
   @media (width < 48rem) {
-    .bar {
-      grid-template-columns: 1fr;
-      grid-template-areas:
-        'brand'
-        'nav';
-      gap: var(--space-2);
-    }
-
-    nav {
-      justify-self: start;
-      max-width: 100%;
-      overflow-x: auto;
+    .wordmark {
+      display: none;
     }
 
     ul {
-      gap: var(--space-6);
+      gap: var(--space-4);
       font-size: var(--text-sm);
-    }
-
-    .wordmark {
-      font-size: var(--text-lg);
     }
   }
 </style>

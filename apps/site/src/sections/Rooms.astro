@@ -1,40 +1,63 @@
 ---
 /**
- * The rooms of the gallery, each shown by its first work, which plays its dream forming while
- * the room is hovered or focused.
+ * The rooms of the gallery, one after another like pages of a dream journal: a large work
+ * from each, which plays its dream forming while the room is hovered or focused, beside the
+ * room's name and what it holds.
  */
+import { faArrowRight } from '@fortawesome/free-solid-svg-icons';
+
 import type { Room } from '../collection/gallery';
+import Icon from '../components/Icon.astro';
 
 interface Props {
   rooms: Room[];
+  /** The section's id, for the opening's arrow to lead here. */
+  id: string;
 }
 
-const { rooms } = Astro.props;
+const { rooms, id } = Astro.props;
 ---
 
-<section class="container rooms" aria-labelledby="rooms-title">
-  <h2 id="rooms-title" data-reveal>Wander the <em>rooms</em></h2>
-  <ul>
+<section class="container rooms" id={id} aria-labelledby={`${id}-title`}>
+  <header data-reveal>
+    <h2 id={`${id}-title`}>Rooms to <em>wander</em></h2>
+    <p>Each one holds a different kind of dream, made from a few words by the models of 2021.</p>
+  </header>
+  <ol>
     {
-      rooms.map((room) => {
+      rooms.map((room, index) => {
         const [cover] = room.works;
         return (
           cover && (
             <li data-reveal>
               <a class="room" href={`/gallery/${room.id}/`} data-dream>
                 <div class="frame">
-                  <img src={cover.image} alt="" loading="lazy" />
+                  <img
+                    src={cover.image}
+                    alt=""
+                    width={cover.recipe.width}
+                    height={cover.recipe.height}
+                    loading="lazy"
+                  />
                   <video src={cover.video} muted playsinline loop preload="none" aria-hidden="true" />
                 </div>
-                <h3>{room.name}</h3>
-                <span class="count">{room.works.length} works</span>
+                <div class="caption">
+                  <span class="number" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <h3>{room.name}</h3>
+                  <p>{room.description}</p>
+                  <span class="enter">
+                    {room.works.length} dreams <Icon icon={faArrowRight} />
+                  </span>
+                </div>
               </a>
             </li>
           )
         );
       })
     }
-  </ul>
+  </ol>
 </section>
 
 <script>
@@ -46,35 +69,48 @@ const { rooms } = Astro.props;
 <style>
   .rooms {
     display: grid;
+    gap: var(--space-24);
+  }
+
+  header {
+    display: grid;
     justify-items: center;
-    gap: var(--space-12);
+    gap: var(--space-5);
+    text-align: center;
   }
 
   h2 {
     font-size: var(--text-3xl);
   }
 
-  ul {
+  header p {
+    max-width: var(--text-width);
+    font-size: var(--text-lg);
+    color: var(--color-text-muted);
+  }
+
+  ol {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--column-room)), 1fr));
-    gap: var(--space-12) var(--space-8);
-    width: 100%;
+    gap: var(--space-24);
     padding: 0;
     list-style: none;
   }
 
   .room {
     display: grid;
-    justify-items: center;
-    gap: var(--space-1);
-    text-align: center;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-12);
     text-decoration: none;
+  }
+
+  /* Every other room turns the page the other way. */
+  li:nth-child(even) .frame {
+    order: 1;
   }
 
   .frame {
     position: relative;
-    width: 100%;
-    margin-bottom: var(--space-3);
     overflow: hidden;
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-artwork);
@@ -105,12 +141,52 @@ const { rooms } = Astro.props;
     transform: scale(var(--scale-lift));
   }
 
-  h3 {
-    font-size: var(--text-xl);
+  .caption {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
   }
 
-  .count {
+  .number {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-style: italic;
+    line-height: var(--leading-display);
+    color: var(--color-amber);
+  }
+
+  h3 {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-regular);
+  }
+
+  .caption p {
+    color: var(--color-text-muted);
+  }
+
+  .enter {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-bottom: var(--space-px);
+    border-bottom: var(--border-width) solid var(--color-line-strong);
     font-size: var(--text-sm);
-    color: var(--color-text-faint);
+    font-weight: var(--weight-semibold);
+    transition: border-color var(--duration-fast) ease;
+  }
+
+  .room:is(:hover, :focus-visible) .enter {
+    border-color: var(--color-text);
+  }
+
+  @media (width < 56rem) {
+    .room {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+
+    li:nth-child(even) .frame {
+      order: 0;
+    }
   }
 </style>

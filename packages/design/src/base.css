@@ -49,21 +49,20 @@ h2,
 h3 {
   font-family: var(--font-display);
   font-weight: var(--weight-light);
-  font-variation-settings: var(--display-axes);
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);
   text-wrap: balance;
 }
 
-/* Smaller headings need a little more weight to read as clearly. */
+/* Smaller headings need more weight to read as clearly. */
 h3 {
-  font-weight: var(--weight-regular);
+  font-weight: var(--weight-semibold);
 }
 
 h1 em,
 h2 em,
 h3 em {
-  color: var(--color-peach);
+  color: var(--color-amber);
 }
 
 p {

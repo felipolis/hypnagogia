@@ -1,0 +1,185 @@
+---
+/**
+ * The first screen, the whole screen: a dream forming from noise behind everything, soft as
+ * if seen through half-closed eyes, while its prompt types itself the way people typed them
+ * into Text2Art; then the next dream. Visitors who ask for less motion see the first finished
+ * image and its prompt.
+ */
+import { faArrowDown } from '@fortawesome/free-solid-svg-icons';
+
+import type { Work } from '../collection/gallery';
+import Icon from '../components/Icon.astro';
+
+interface Props {
+  works: Work[];
+  /** Where the arrow at the bottom leads: the section after this one. */
+  next: string;
+}
+
+const { works, next } = Astro.props;
+const [first] = works;
+if (!first) {
+  throw new Error('The opening needs at least one work.');
+}
+const dreams = works.map((work) => ({ title: work.title, video: work.video, image: work.image }));
+---
+
+<section class="opening" data-prompt-dream={JSON.stringify(dreams)}>
+  <video
+    class="dream"
+    src={first.video}
+    poster={first.image}
+    muted
+    playsinline
+    preload="auto"
+    aria-hidden="true"></video>
+  <div class="veil" aria-hidden="true"></div>
+
+  <div class="words">
+    <h1>Dreams from <em>a few words</em></h1>
+    <p class="prompt" aria-hidden="true">
+      <span class="typed" data-typed>{first.title}</span><span class="caret"></span>
+    </p>
+    <p class="lead">The text-to-image dreams of 2021, kept exactly as they were.</p>
+    <a class="button button-action" href="/gallery/">Enter the gallery</a>
+  </div>
+
+  <a class="drift" href={`#${next}`}>
+    Drift down <Icon icon={faArrowDown} />
+  </a>
+</section>
+
+<script>
+  import { typeDreams } from '../scripts/prompt-dreams';
+
+  typeDreams();
+</script>
+
+<style>
+  .opening {
+    /* Soft enough to hide the pixels of a 2021-sized dream on a large screen. */
+    --dream-blur: 4px;
+    /* The blur would show the edges; the dream grows just past them. */
+    --dream-overscan: 1.08;
+    --dream-opacity: 0.8;
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+    margin-top: calc(-1 * var(--header-height));
+    padding: var(--header-height) var(--gutter) var(--space-24);
+    overflow: hidden;
+    isolation: isolate;
+    text-align: center;
+  }
+
+  .dream {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: var(--dream-opacity);
+    filter: blur(var(--dream-blur)) saturate(var(--haze-saturation));
+    transform: scale(var(--dream-overscan));
+    animation: opening-dawn var(--duration-dawn) var(--ease-drift) both;
+  }
+
+  /* Darkness where the words are, and the night rising from the bottom of the screen. */
+  .veil {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 50%, var(--color-night-veil), transparent),
+      linear-gradient(to bottom, transparent 60%, var(--color-night));
+  }
+
+  @keyframes opening-dawn {
+    from {
+      opacity: 0;
+      filter: blur(var(--haze-blur));
+    }
+  }
+
+  .words {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-6);
+    animation: opening-dawn var(--duration-dawn) var(--ease-drift) both;
+    animation-delay: calc(var(--duration-dawn) / 3);
+  }
+
+  h1 {
+    font-size: var(--text-hero);
+  }
+
+  .prompt {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    max-width: 100%;
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-style: italic;
+    color: var(--color-text-muted);
+  }
+
+  .typed {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .caret {
+    flex: none;
+    width: var(--space-px);
+    height: 1lh;
+    background: var(--color-action);
+    animation: opening-blink var(--duration-blink) steps(1) infinite;
+  }
+
+  @keyframes opening-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  .lead {
+    max-width: var(--text-width);
+    color: var(--color-text-muted);
+  }
+
+  .button {
+    margin-top: var(--space-4);
+  }
+
+  .drift {
+    position: absolute;
+    bottom: var(--space-8);
+    left: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--color-text-faint);
+    text-decoration: none;
+    transform: translateX(-50%);
+    transition: color var(--duration-fast) ease;
+  }
+
+  .drift:hover {
+    color: var(--color-text);
+  }
+
+  .drift :global(svg) {
+    animation: opening-bob var(--duration-slow) ease-in-out infinite alternate;
+  }
+
+  @keyframes opening-bob {
+    to {
+      transform: translateY(var(--space-1));
+    }
+  }
+</style>
