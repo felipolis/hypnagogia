@@ -12,61 +12,66 @@ const total = rooms.reduce((sum, room) => sum + room.works.length, 0);
 ---
 
 <Page title="Gallery">
-  <PageIntro eyebrow={`${String(total)} works · ${String(rooms.length)} rooms`} title="The gallery">
+  <PageIntro eyebrow={`${String(total)} dreams in ${String(rooms.length)} rooms`} title="The gallery">
     <p>
-      Every work here was dreamed from its prompt alone, with the models and settings people used in
-      2021. Hover one to watch it form from noise; open it for its recipe.
+      Every dream here was made from its prompt alone, with the models and settings people used in
+      2021. Rest on one to watch it form from noise.
     </p>
   </PageIntro>
 
-  {
-    rooms.map((room) => (
-      <section class="container room" id={room.id}>
-        <header class="room-header" data-reveal>
-          <div>
-            <h2>{room.name}</h2>
+  <div class="rooms">
+    {
+      rooms.map((room, index) => (
+        <section class="container room" id={room.id} aria-labelledby={`${room.id}-title`}>
+          <header data-reveal>
+            <span class="number" aria-hidden="true">
+              {index + 1}
+            </span>
+            <h2 id={`${room.id}-title`}>{room.name}</h2>
             <p>{room.description}</p>
-          </div>
-          <a href={`/gallery/${room.id}/`}>
-            Enter the room <Icon icon={faArrowRight} />
-          </a>
-        </header>
-        <WorksGrid works={room.works} />
-      </section>
-    ))
-  }
+            <a class="link-quiet" href={`/gallery/${room.id}/`}>
+              Enter the room <Icon icon={faArrowRight} />
+            </a>
+          </header>
+          <WorksGrid works={room.works} />
+        </section>
+      ))
+    }
+  </div>
 </Page>
 
 <style>
-  .room {
+  .rooms {
     display: grid;
-    gap: var(--space-8);
-    padding-block: var(--space-12);
-    border-top: var(--border-width) solid var(--color-line);
+    gap: var(--space-section);
   }
 
-  .room-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
+  .room {
+    display: grid;
+    gap: var(--space-12);
+  }
+
+  header {
+    display: grid;
+    justify-items: center;
     gap: var(--space-4);
+    text-align: center;
+  }
+
+  .number {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-style: italic;
+    line-height: var(--leading-display);
+    color: var(--color-amber);
   }
 
   h2 {
     font-size: var(--text-2xl);
   }
 
-  .room-header p {
+  header p {
+    max-width: var(--text-width);
     color: var(--color-text-muted);
-  }
-
-  .room-header a {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-sm);
-    color: var(--color-amber);
-    text-decoration: none;
   }
 </style>

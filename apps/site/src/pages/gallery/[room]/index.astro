@@ -20,7 +20,7 @@ const { room, rooms } = Astro.props;
 ---
 
 <Page haze={room.works} title={room.name} description={room.description}>
-  <PageIntro eyebrow={`Room · ${String(room.works.length)} works`} title={room.name}>
+  <PageIntro eyebrow={`A room of ${String(room.works.length)} dreams`} title={room.name}>
     <p>{room.description}</p>
   </PageIntro>
 
@@ -29,7 +29,7 @@ const { room, rooms } = Astro.props;
   </div>
 
   <nav class="container others" aria-label="Other rooms">
-    <p class="eyebrow">Other rooms</p>
+    <h2>Other <em>rooms</em></h2>
     <ul>
       {
         rooms
@@ -47,29 +47,35 @@ const { room, rooms } = Astro.props;
 <style>
   .others {
     display: grid;
-    gap: var(--space-4);
+    justify-items: center;
+    gap: var(--space-8);
     margin-top: var(--space-section);
+    text-align: center;
   }
 
-  .others ul {
+  h2 {
+    font-size: var(--text-2xl);
+  }
+
+  ul {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-3);
+    justify-content: center;
+    gap: var(--space-4) var(--space-10);
     padding: 0;
     list-style: none;
   }
 
-  .others a {
-    display: inline-block;
-    padding: var(--space-2) var(--space-4);
-    border: var(--border-width) solid var(--color-line-strong);
-    border-radius: var(--radius-full);
-    font-size: var(--text-sm);
+  ul a {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-style: italic;
+    color: var(--color-text-muted);
     text-decoration: none;
-    transition: border-color var(--duration-fast) ease;
+    transition: color var(--duration-fast) ease;
   }
 
-  .others a:hover {
-    border-color: var(--color-action);
+  ul a:hover {
+    color: var(--color-amber);
   }
 </style>

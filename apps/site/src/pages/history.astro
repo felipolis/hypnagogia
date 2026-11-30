@@ -164,8 +164,10 @@ const years = [...new Set(TIMELINE.map((moment) => moment.dateTime.slice(0, 4)))
     width: var(--space-2);
     height: var(--space-2);
     border-radius: var(--radius-full);
-    background: var(--color-action);
-    box-shadow: 0 0 0 var(--space-1) var(--color-night);
+    background: var(--color-amber);
+    box-shadow:
+      0 0 0 var(--space-1) var(--color-night),
+      0 0 var(--space-4) var(--color-amber);
   }
 
   time {
@@ -201,15 +203,17 @@ const years = [...new Set(TIMELINE.map((moment) => moment.dateTime.slice(0, 4)))
 
   .models {
     display: grid;
-    gap: var(--space-8);
-    padding-block: var(--space-16);
-    border-top: var(--border-width) solid var(--color-line);
+    gap: var(--space-12);
+    margin-top: var(--space-section);
   }
 
   .text {
     display: grid;
-    gap: var(--space-4);
+    justify-self: center;
+    justify-items: center;
+    gap: var(--space-5);
     max-width: var(--text-width);
+    text-align: center;
   }
 
   .text h2 {
