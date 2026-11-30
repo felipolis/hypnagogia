@@ -87,7 +87,7 @@ fn show_in_folder(app: &AppHandle, path: &Path) -> Result<()> {
         .reveal_item_in_dir(path)
         .map_err(|source| Error::Open {
             path: path.display().to_string(),
-            source,
+            source: Box::new(source),
         })
 }
 
@@ -151,7 +151,10 @@ pub(crate) async fn install_update(app: AppHandle, state: State<'_, UpdateState>
 pub(crate) async fn open_url(app: AppHandle, url: String) -> Result<()> {
     app.opener()
         .open_url(&url, None::<&str>)
-        .map_err(|source| Error::Open { path: url, source })
+        .map_err(|source| Error::Open {
+            path: url,
+            source: Box::new(source),
+        })
 }
 
 /// Where the engine's logs are, for when something goes wrong.
