@@ -1,0 +1,94 @@
+"""Prompts, and how far an image is from them in CLIP's eyes.
+
+The syntax and the spherical distance come from Katherine Crowson's VQGAN+CLIP notebook
+(MIT, see `LICENSES/vqgan-clip.txt`): prompts are separated by `|`, and each may end in
+`:weight` and `:stop`, so `a dark forest:1 | fog:-0.5` asks for a forest and steers away
+from fog.
+"""
+
+import math
+from dataclasses import dataclass
+from typing import Annotated
+
+import torch
+from pydantic import BeforeValidator, PlainSerializer
+from torch import nn
+from torch.nn import functional as F  # noqa: N812
+
+from hypnagogia_engine.dreaming.gradients import replace_grad
+
+PROMPT_SEPARATOR = "|"
+FIELD_SEPARATOR = ":"
+DEFAULT_WEIGHT = 1.0
+# Never stop pulling towards the prompt, however close the image gets.
+DEFAULT_STOP = -math.inf
+
+
+@dataclass(frozen=True)
+class WeightedPrompt:
+    """One prompt: what to aim for, how hard, and how close is close enough.
+
+    A negative weight steers away from the prompt instead.
+    """
+
+    text: str
+    weight: float = DEFAULT_WEIGHT
+    stop: float = DEFAULT_STOP
+
+    @classmethod
+    def parse(cls, source: str) -> "WeightedPrompt":
+        """Read `text`, `text:weight` or `text:weight:stop`."""
+        text, *numbers = source.rsplit(FIELD_SEPARATOR, 2)
+        values = [float(number) for number in numbers]
+        weight = values[0] if values else DEFAULT_WEIGHT
+        stop = values[1] if len(values) > 1 else DEFAULT_STOP
+        return cls(text.strip(), weight, stop)
+
+    def __str__(self) -> str:
+        """The prompt written back in the syntax `parse` reads."""
+        fields = [self.text]
+        if self.weight != DEFAULT_WEIGHT or self.stop != DEFAULT_STOP:
+            fields.append(f"{self.weight:g}")
+        if self.stop != DEFAULT_STOP:
+            fields.append(f"{self.stop:g}")
+        return FIELD_SEPARATOR.join(fields)
+
+
+def _from_text(value: object) -> object:
+    return WeightedPrompt.parse(value) if isinstance(value, str) else value
+
+
+PromptField = Annotated[
+    WeightedPrompt, BeforeValidator(_from_text), PlainSerializer(str, return_type=str)
+]
+"""A prompt in a recipe, written in the prompt syntax: `fog:-0.5`."""
+
+
+def parse_prompts(source: str) -> tuple[WeightedPrompt, ...]:
+    """Every prompt in a line such as `a dark forest:1 | fog:-0.5`."""
+    parts = (part for part in source.split(PROMPT_SEPARATOR) if part.strip())
+    return tuple(WeightedPrompt.parse(part) for part in parts)
+
+
+class PromptLoss(nn.Module):
+    """How far a batch of image embeddings is from one prompt's embedding."""
+
+    embed: torch.Tensor
+    weight: torch.Tensor
+    stop: torch.Tensor
+
+    def __init__(self, embed: torch.Tensor, weight: float, stop: float) -> None:
+        super().__init__()
+        self.register_buffer("embed", embed)
+        self.register_buffer("weight", torch.as_tensor(weight))
+        self.register_buffer("stop", torch.as_tensor(stop))
+
+    def forward(self, image_embeds: torch.Tensor) -> torch.Tensor:
+        """The weighted squared great-circle distance, averaged over the batch."""
+        images = F.normalize(image_embeds.unsqueeze(1), dim=2)
+        targets = F.normalize(self.embed.unsqueeze(0), dim=2)
+        distances = images.sub(targets).norm(dim=2).div(2).arcsin().pow(2).mul(2)
+        distances = distances * self.weight.sign()
+        return (
+            self.weight.abs() * replace_grad(distances, torch.maximum(distances, self.stop)).mean()
+        )

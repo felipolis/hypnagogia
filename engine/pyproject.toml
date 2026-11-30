@@ -1,0 +1,83 @@
+[project]
+name = "hypnagogia-engine"
+version = "0.0.0"
+description = "Dreams images from text with VQGAN+CLIP, the way it was done in 2021."
+license = "MIT"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "httpx>=0.28",
+  # Ships an ffmpeg binary, so encoding the videos needs nothing installed.
+  "imageio-ffmpeg>=0.6",
+  "kornia>=0.8",
+  "numpy>=2.3",
+  "open-clip-torch>=3.2",
+  "pillow>=12.0",
+  "platformdirs>=4.5",
+  "pydantic>=2.12",
+  "pyyaml>=6.0",
+  "torch>=2.11",
+  "torchvision>=0.26",
+]
+
+[project.scripts]
+hypnagogia = "hypnagogia_engine.cli:main"
+
+[dependency-groups]
+dev = ["mypy>=1.19", "pytest>=9.0", "ruff>=0.14", "types-pyyaml>=6.0"]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+# PyPI only has CPU builds of PyTorch for Windows, so Windows and Linux take the
+# CUDA 13.0 build from PyTorch's index; it runs on the CPU where there is no
+# NVIDIA GPU. PyTorch builds no CUDA for macOS, whose PyPI build uses the Mac's GPU.
+[tool.uv.sources]
+torch = [
+  { index = "pytorch-cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+torchvision = [
+  { index = "pytorch-cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  # Docstrings are written where they explain something, not on every item.
+  "D100", "D104", "D105", "D107",
+  # One docstring style: summary on the first line, saying what a function gives
+  # ("The nearest code...") as often as what it does.
+  "D203", "D213", "D401",
+  # The license covers the project as a whole, in LICENSE.
+  "CPY001",
+  # The formatter owns these.
+  "COM812",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests are collected by pytest, not imported as a package.
+"tests/**" = ["D", "INP001", "S101", "PLR2004"]
+# A command line talks to its user through standard output.
+"src/hypnagogia_engine/cli.py" = ["T201"]
+
+[tool.mypy]
+strict = true
+packages = ["hypnagogia_engine"]
+mypy_path = "src"
+
+# These ship no type information; the engine wraps each in one typed module.
+[[tool.mypy.overrides]]
+module = ["imageio_ffmpeg", "open_clip", "torchvision.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

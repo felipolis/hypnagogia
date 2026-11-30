@@ -1,0 +1,124 @@
+"""The `hypnagogia` command: dream from the terminal, and list the models.
+
+hypnagogia models
+hypnagogia dream "a lighthouse in a sea of clouds | fog:-0.5" --seed 7 --out dreams/lighthouse
+"""
+
+import argparse
+from pathlib import Path
+
+from platformdirs import user_data_path
+
+from hypnagogia_engine.catalog import load_catalog
+from hypnagogia_engine.dreaming.dreamer import Dreamer, best_device
+from hypnagogia_engine.dreaming.prompts import parse_prompts
+from hypnagogia_engine.dreaming.settings import (
+    DEFAULT_CUT_POWER,
+    DEFAULT_CUTOUTS,
+    DEFAULT_ITERATIONS,
+    DEFAULT_SIDE,
+    DEFAULT_STEP_SIZE,
+    DreamSettings,
+)
+from hypnagogia_engine.recording import Recorder
+from hypnagogia_engine.store import ModelStore
+
+APP_NAME = "Hypnagogia"
+MODELS_FOLDER = "models"
+SIZE_SEPARATOR = "x"
+# How often, in iterations, a dream reports its progress.
+REPORT_EVERY = 25
+PERCENT = 100
+
+
+def _size(value: str) -> tuple[int, int]:
+    width, _, height = value.partition(SIZE_SEPARATOR)
+    try:
+        return int(width), int(height)
+    except ValueError:
+        message = f"{value!r} is not a size like 400x400."
+        raise argparse.ArgumentTypeError(message) from None
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="hypnagogia", description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--models",
+        type=Path,
+        default=user_data_path(APP_NAME, appauthor=False) / MODELS_FOLDER,
+        help="where downloaded models are kept (default: %(default)s)",
+    )
+    commands = parser.add_subparsers(required=True)
+    models = commands.add_parser("models", help="list the models a dream can use")
+    models.set_defaults(handler=_list_models)
+
+    catalog = load_catalog()
+    dream = commands.add_parser("dream", help="dream an image and a video from prompts")
+    dream.set_defaults(handler=_dream)
+    dream.add_argument("prompts", help='prompts separated by "|", each maybe ending in :weight')
+    dream.add_argument("--out", type=Path, required=True, help="the folder to save the dream in")
+    dream.add_argument("--vqgan", default=catalog.defaults.vqgan)
+    dream.add_argument("--perceptor", default=catalog.defaults.perceptor, help="the CLIP model")
+    dream.add_argument("--size", type=_size, default=(DEFAULT_SIDE, DEFAULT_SIDE))
+    dream.add_argument("--iterations", type=int, default=DEFAULT_ITERATIONS)
+    dream.add_argument("--step-size", type=float, default=DEFAULT_STEP_SIZE)
+    dream.add_argument("--cutouts", type=int, default=DEFAULT_CUTOUTS)
+    dream.add_argument("--cut-power", type=float, default=DEFAULT_CUT_POWER)
+    dream.add_argument("--seed", type=int)
+    dream.add_argument("--init-image", type=Path)
+    dream.add_argument("--init-weight", type=float, default=0.0)
+    return parser
+
+
+def _list_models(_arguments: argparse.Namespace, store: ModelStore) -> None:
+    catalog = load_catalog()
+    print("VQGAN (--vqgan):")
+    for vqgan in catalog.vqgans:
+        state = "downloaded" if store.has_vqgan(vqgan) else "not downloaded yet"
+        print(f"  {vqgan.id:<16} {vqgan.name} ({state})")
+    print("CLIP (--perceptor):")
+    for perceptor in catalog.perceptors:
+        print(f"  {perceptor.id:<16} {perceptor.name}")
+
+
+def _report_download(done: int, total: int) -> None:
+    finished = done >= total
+    print(f"\rDownloading the VQGAN: {done * PERCENT // total}%", end="\n" if finished else "")
+
+
+def _dream(arguments: argparse.Namespace, store: ModelStore) -> None:
+    width, height = arguments.size
+    settings = DreamSettings(
+        prompts=parse_prompts(arguments.prompts),
+        vqgan=arguments.vqgan,
+        perceptor=arguments.perceptor,
+        width=width,
+        height=height,
+        iterations=arguments.iterations,
+        step_size=arguments.step_size,
+        cutouts=arguments.cutouts,
+        cut_power=arguments.cut_power,
+        seed=arguments.seed,
+        init_image=arguments.init_image,
+        init_weight=arguments.init_weight,
+    )
+    catalog = load_catalog()
+    store.ensure_vqgan(catalog.vqgan(settings.vqgan), _report_download)
+    dreamer = Dreamer(catalog, store, best_device())
+    dream = dreamer.dream(settings)
+    print(f"Dreaming {dream.width}x{dream.height} with seed {dream.seed}.")
+    with Recorder(arguments.out, dream.width, dream.height, settings.iterations) as recorder:
+        for step in dream.steps:
+            recorder.add(step)
+            if step.iteration % REPORT_EVERY == 0:
+                print(f"  iteration {step.iteration:>5}  loss {step.loss:.4f}")
+        recording = recorder.finish(
+            settings.model_copy(update={"seed": dream.seed}), dream.width, dream.height
+        )
+    print(f"Saved {recording.image}, {recording.video} and {recording.recipe}.")
+
+
+def main() -> None:
+    """Run the command line."""
+    arguments = _parser().parse_args()
+    arguments.handler(arguments, ModelStore(arguments.models))

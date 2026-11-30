@@ -1,0 +1,55 @@
+"""Everything that decides how a dream turns out: its recipe.
+
+The step size, cutouts and cut power default to the values of the 2021 VQGAN+CLIP
+notebooks.
+"""
+
+from pathlib import Path
+from typing import Annotated, Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic.alias_generators import to_camel
+
+from hypnagogia_engine.dreaming.prompts import PromptField
+
+DEFAULT_SIDE = 400
+MIN_SIDE = 64
+MAX_SIDE = 2048
+DEFAULT_ITERATIONS = 300
+MAX_ITERATIONS = 5000
+DEFAULT_STEP_SIZE = 0.1
+DEFAULT_CUTOUTS = 64
+MAX_CUTOUTS = 256
+DEFAULT_CUT_POWER = 1.0
+MAX_CUT_POWER = 10.0
+
+Side = Annotated[int, Field(ge=MIN_SIDE, le=MAX_SIDE)]
+
+
+class DreamSettings(BaseModel):
+    """A dream's recipe: with the same recipe and seed, the same models paint the same image."""
+
+    model_config = ConfigDict(frozen=True, alias_generator=to_camel, validate_by_name=True)
+
+    prompts: tuple[PromptField, ...] = ()
+    vqgan: str
+    perceptor: str
+    width: Side = DEFAULT_SIDE
+    height: Side = DEFAULT_SIDE
+    iterations: Annotated[int, Field(ge=1, le=MAX_ITERATIONS)] = DEFAULT_ITERATIONS
+    # How far the latents move at each step: the optimizer's learning rate.
+    step_size: Annotated[float, Field(gt=0, le=1)] = DEFAULT_STEP_SIZE
+    cutouts: Annotated[int, Field(ge=1, le=MAX_CUTOUTS)] = DEFAULT_CUTOUTS
+    cut_power: Annotated[float, Field(gt=0, le=MAX_CUT_POWER)] = DEFAULT_CUT_POWER
+    # None picks a random seed; the dream reports the one it used.
+    seed: Annotated[int, Field(ge=0)] | None = None
+    init_image: Path | None = None
+    # How strongly the dream stays close to the initial image.
+    init_weight: Annotated[float, Field(ge=0)] = 0.0
+
+    @model_validator(mode="after")
+    def _has_a_subject(self) -> Self:
+        if not self.prompts and self.init_image is None:
+            message = "A dream needs at least one prompt or an initial image."
+            raise ValueError(message)
+        return self
