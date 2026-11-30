@@ -23,6 +23,7 @@ from hypnagogia_engine.dreaming.settings import DreamSettings
 from hypnagogia_engine.perceptor import Perceptor
 from hypnagogia_engine.store import ModelStore
 from hypnagogia_engine.vqgan import Vqgan, load_vqgan
+from hypnagogia_engine.weights import Progress
 
 SEED_BITS = 32
 MAX_CHANNEL_VALUE = 255
@@ -68,10 +69,18 @@ def best_device() -> torch.device:
 class Dreamer:
     """Dreams with the catalog's models, keeping the last ones used loaded."""
 
-    def __init__(self, catalog: Catalog, store: ModelStore, device: torch.device) -> None:
+    def __init__(
+        self,
+        catalog: Catalog,
+        store: ModelStore,
+        device: torch.device,
+        *,
+        download_progress: Progress | None = None,
+    ) -> None:
         self._catalog = catalog
         self._store = store
         self._device = device
+        self._download_progress = download_progress
         self._vqgan: tuple[str, Vqgan] | None = None
         self._perceptor: tuple[str, Perceptor] | None = None
 
@@ -150,7 +159,8 @@ class Dreamer:
         if self._vqgan is None or self._vqgan[0] != model_id:
             # Let the previous model go before the next one takes its memory.
             self._vqgan = None
-            files = self._store.ensure_vqgan(self._catalog.vqgan(model_id))
+            entry = self._catalog.vqgan(model_id)
+            files = self._store.ensure_vqgan(entry, self._download_progress)
             model = load_vqgan(files.config, files.checkpoint).to(self._device)
             self._vqgan = (model_id, model)
         return self._vqgan[1]

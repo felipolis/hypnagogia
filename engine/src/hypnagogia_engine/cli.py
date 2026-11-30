@@ -2,6 +2,7 @@
 
 hypnagogia models
 hypnagogia dream "a lighthouse in a sea of clouds | fog:-0.5" --seed 7 --out dreams/lighthouse
+hypnagogia batch recipes/ --out dreams/
 """
 
 import argparse
@@ -20,12 +21,13 @@ from hypnagogia_engine.dreaming.settings import (
     DEFAULT_STEP_SIZE,
     DreamSettings,
 )
-from hypnagogia_engine.recording import Recorder
+from hypnagogia_engine.recording import RECIPE_NAME, Recorder
 from hypnagogia_engine.store import ModelStore
 
 APP_NAME = "Hypnagogia"
 MODELS_FOLDER = "models"
 SIZE_SEPARATOR = "x"
+RECIPE_PATTERN = "*.json"
 # How often, in iterations, a dream reports its progress.
 REPORT_EVERY = 25
 PERCENT = 100
@@ -67,6 +69,15 @@ def _parser() -> argparse.ArgumentParser:
     dream.add_argument("--seed", type=int)
     dream.add_argument("--init-image", type=Path)
     dream.add_argument("--init-weight", type=float, default=0.0)
+
+    batch = commands.add_parser(
+        "batch", help="dream every recipe in a folder, skipping the ones already dreamed"
+    )
+    batch.set_defaults(handler=_batch)
+    batch.add_argument("recipes", type=Path, help="a folder of recipes (JSON), read recursively")
+    batch.add_argument(
+        "--out", type=Path, required=True, help="where the dreams go, laid out like the recipes"
+    )
     return parser
 
 
@@ -102,12 +113,32 @@ def _dream(arguments: argparse.Namespace, store: ModelStore) -> None:
         init_image=arguments.init_image,
         init_weight=arguments.init_weight,
     )
-    catalog = load_catalog()
-    store.ensure_vqgan(catalog.vqgan(settings.vqgan), _report_download)
-    dreamer = Dreamer(catalog, store, best_device())
+    _record(_dreamer(store), settings, arguments.out)
+
+
+def _batch(arguments: argparse.Namespace, store: ModelStore) -> None:
+    dreamer = _dreamer(store)
+    recipes = sorted(arguments.recipes.rglob(RECIPE_PATTERN))
+    for number, recipe in enumerate(recipes, start=1):
+        name = recipe.relative_to(arguments.recipes).with_suffix("")
+        folder = arguments.out / name
+        # The recipe is the last file a dream saves, so its presence means the dream is whole.
+        if (folder / RECIPE_NAME).exists():
+            print(f"[{number}/{len(recipes)}] {name.as_posix()}: already dreamed")
+            continue
+        print(f"[{number}/{len(recipes)}] {name.as_posix()}")
+        settings = DreamSettings.model_validate_json(recipe.read_text(encoding="utf-8"))
+        _record(dreamer, settings, folder)
+
+
+def _dreamer(store: ModelStore) -> Dreamer:
+    return Dreamer(load_catalog(), store, best_device(), download_progress=_report_download)
+
+
+def _record(dreamer: Dreamer, settings: DreamSettings, folder: Path) -> None:
     dream = dreamer.dream(settings)
     print(f"Dreaming {dream.width}x{dream.height} with seed {dream.seed}.")
-    with Recorder(arguments.out, dream.width, dream.height, settings.iterations) as recorder:
+    with Recorder(folder, dream.width, dream.height, settings.iterations) as recorder:
         for step in dream.steps:
             recorder.add(step)
             if step.iteration % REPORT_EVERY == 0:
