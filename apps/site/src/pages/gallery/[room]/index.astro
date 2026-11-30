@@ -29,17 +29,17 @@ const { room, rooms } = Astro.props;
   </div>
 
   <nav class="container others" aria-label="Other rooms">
-    <h2>Other <em>rooms</em></h2>
+    <h2>
+      Other <em>rooms</em>
+    </h2>
     <ul>
-      {
-        rooms
-          .filter((other) => other.id !== room.id)
-          .map((other) => (
-            <li>
-              <a href={`/gallery/${other.id}/`}>{other.name}</a>
-            </li>
-          ))
-      }
+      {rooms
+        .filter((other) => other.id !== room.id)
+        .map((other) => (
+          <li>
+            <a href={`/gallery/${other.id}/`}>{other.name}</a>
+          </li>
+        ))}
     </ul>
   </nav>
 </Page>

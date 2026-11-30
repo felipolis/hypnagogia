@@ -20,8 +20,7 @@ if (!scrubbed || !gridded || !cut) {
   throw new Error('How it works needs its three works.');
 }
 const COMPARISON_ROOM = 'comparison';
-const comparison =
-  (await getRooms()).find((room) => room.id === COMPARISON_ROOM)?.works ?? [];
+const comparison = (await getRooms()).find((room) => room.id === COMPARISON_ROOM)?.works ?? [];
 ---
 
 <Page
@@ -38,80 +37,80 @@ const comparison =
   </PageIntro>
 
   <div class="chapters">
-  <section class="container step" data-reveal>
-    <div class="text">
-      <p class="eyebrow">Watch it settle</p>
-      <h2>It starts as noise</h2>
-      <p>
-        Every dream begins as a grey haze of random pieces. Over each iteration the pieces shift,
-        colours gather, shapes appear, and the prompt slowly surfaces. Drag the slider back to see
-        where this cathedral came from.
-      </p>
-    </div>
-    <IterationScrubber work={scrubbed} />
-  </section>
+    <section class="container step" data-reveal>
+      <div class="text">
+        <p class="eyebrow">Watch it settle</p>
+        <h2>It starts as noise</h2>
+        <p>
+          Every dream begins as a grey haze of random pieces. Over each iteration the pieces shift,
+          colours gather, shapes appear, and the prompt slowly surfaces. Drag the slider back to see
+          where this cathedral came from.
+        </p>
+      </div>
+      <IterationScrubber work={scrubbed} />
+    </section>
 
-  <section class="container step" data-reveal>
-    <div class="text">
-      <p class="eyebrow">First, a painter</p>
-      <h2>VQGAN paints with a vocabulary of pieces</h2>
-      <p>
-        VQGAN learned to rebuild photos out of a fixed vocabulary of small image pieces, its
-        <em>codebook</em>. It cannot paint anything outside that vocabulary, which is why every dream
-        has the same thick, slightly smeared texture: it is made of those pieces.
-      </p>
-    </div>
-    <CodebookGrid work={gridded} />
-  </section>
+    <section class="container step" data-reveal>
+      <div class="text">
+        <p class="eyebrow">First, a painter</p>
+        <h2>VQGAN paints with a vocabulary of pieces</h2>
+        <p>
+          VQGAN learned to rebuild photos out of a fixed vocabulary of small image pieces, its
+          <em>codebook</em>. It cannot paint anything outside that vocabulary, which is why every
+          dream has the same thick, slightly smeared texture: it is made of those pieces.
+        </p>
+      </div>
+      <CodebookGrid work={gridded} />
+    </section>
 
-  <section class="container step" data-reveal>
-    <div class="text">
-      <p class="eyebrow">Then, a critic</p>
-      <h2>CLIP judges it through dozens of crops</h2>
-      <p>
-        CLIP learned which pictures go with which words. It never sees the whole painting: at each
-        step the painting is cut into dozens of random crops, of every size, flipped and turned, and
-        CLIP scores how well each one matches the prompt.
-      </p>
-      <p>
-        Every crop wants to look like the whole prompt on its own. That is why these dreams repeat
-        their subject in every corner, and why things melt into each other where crops overlap.
-      </p>
-    </div>
-    <CutoutsDemo work={cut} cutSize={perceptor(cut.recipe.perceptor).inputSize} />
-  </section>
+    <section class="container step" data-reveal>
+      <div class="text">
+        <p class="eyebrow">Then, a critic</p>
+        <h2>CLIP judges it through dozens of crops</h2>
+        <p>
+          CLIP learned which pictures go with which words. It never sees the whole painting: at each
+          step the painting is cut into dozens of random crops, of every size, flipped and turned,
+          and CLIP scores how well each one matches the prompt.
+        </p>
+        <p>
+          Every crop wants to look like the whole prompt on its own. That is why these dreams repeat
+          their subject in every corner, and why things melt into each other where crops overlap.
+        </p>
+      </div>
+      <CutoutsDemo work={cut} cutSize={perceptor(cut.recipe.perceptor).inputSize} />
+    </section>
 
-  <section class="container loop" data-reveal>
-    <div class="text">
-      <p class="eyebrow">Around and around</p>
-      <h2>Nudge, judge, repeat</h2>
-      <p>
-        Three hundred times over, the painting is nudged a little closer to the words, until it is as
-        close as these two models can get it. That is the dream.
-      </p>
-    </div>
-    <ol class="cycle">
-      <li>VQGAN turns its pieces into a painting.</li>
-      <li>The painting is cut into crops, and CLIP scores each one against the prompt.</li>
-      <li>The scores say which way each piece should change to look more like the prompt.</li>
-      <li>Every piece moves a small step that way, and the loop starts again.</li>
-    </ol>
-  </section>
+    <section class="container loop" data-reveal>
+      <div class="text">
+        <p class="eyebrow">Around and around</p>
+        <h2>Nudge, judge, repeat</h2>
+        <p>
+          Three hundred times over, the painting is nudged a little closer to the words, until it is
+          as close as these two models can get it. That is the dream.
+        </p>
+      </div>
+      <ol class="cycle">
+        <li>VQGAN turns its pieces into a painting.</li>
+        <li>The painting is cut into crops, and CLIP scores each one against the prompt.</li>
+        <li>The scores say which way each piece should change to look more like the prompt.</li>
+        <li>Every piece moves a small step that way, and the loop starts again.</li>
+      </ol>
+    </section>
 
-  <section class="container comparison" data-reveal>
-    <div class="text">
-      <p class="eyebrow">Same prompt, different eyes</p>
-      <h2>Change the painter or the critic, change the dream</h2>
-      <p>
-        One prompt and one seed, painted by every VQGAN and judged by every CLIP. The painter sets the
-        texture; the critic sets what counts as a lighthouse. Some critics even see cartoons in the
-        clouds.
-      </p>
-    </div>
-    <ComparisonMatrix works={comparison} />
-  </section>
+    <section class="container comparison" data-reveal>
+      <div class="text">
+        <p class="eyebrow">Same prompt, different eyes</p>
+        <h2>Change the painter or the critic, change the dream</h2>
+        <p>
+          One prompt and one seed, painted by every VQGAN and judged by every CLIP. The painter sets
+          the texture; the critic sets what counts as a lighthouse. Some critics even see cartoons
+          in the clouds.
+        </p>
+      </div>
+      <ComparisonMatrix works={comparison} />
+    </section>
 
-  <Invitation />
+    <Invitation />
   </div>
 </Page>
 

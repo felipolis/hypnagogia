@@ -11,46 +11,51 @@ interface Props {
 }
 
 const { works } = Astro.props;
-const byPair = new Map(works.map((work) => [`${work.recipe.vqgan}--${work.recipe.perceptor}`, work]));
-const prompt = works[0]?.title ?? '';
+const byPair = new Map(
+  works.map((work) => [`${work.recipe.vqgan}--${work.recipe.perceptor}`, work]),
+);
+const [first] = works;
+const caption = first ? `“${first.title}”, seed ${String(first.recipe.seed)}` : '';
 ---
 
 <figure class="matrix" style={`--columns: ${String(perceptors.length)}`}>
   <div class="scroll">
     <table>
-      <caption class="eyebrow">“{prompt}”, seed {works[0]?.recipe.seed}</caption>
+      <caption class="eyebrow">{caption}</caption>
       <thead>
         <tr>
-          <th scope="col"><span class="visually-hidden">VQGAN</span></th>
-          {perceptors.map((model) => <th scope="col">{model.name}</th>)}
+          <th scope="col">
+            <span class="visually-hidden">VQGAN</span>
+          </th>
+          {perceptors.map((model) => (
+            <th scope="col">{model.name}</th>
+          ))}
         </tr>
       </thead>
       <tbody>
-        {
-          vqgans.map((painter) => (
-            <tr>
-              <th scope="row">{painter.name}</th>
-              {perceptors.map((critic) => {
-                const work = byPair.get(`${painter.id}--${critic.id}`);
-                return (
-                  <td>
-                    {work ? (
-                      <a href={`/gallery/${work.room}/${work.slug}/`}>
-                        <img
-                          src={work.image}
-                          alt={`${painter.name} judged by ${critic.name}`}
-                          loading="lazy"
-                        />
-                      </a>
-                    ) : (
-                      <span class="pending">Needs a larger GPU; coming soon</span>
-                    )}
-                  </td>
-                );
-              })}
-            </tr>
-          ))
-        }
+        {vqgans.map((painter) => (
+          <tr>
+            <th scope="row">{painter.name}</th>
+            {perceptors.map((critic) => {
+              const work = byPair.get(`${painter.id}--${critic.id}`);
+              return (
+                <td>
+                  {work ? (
+                    <a href={`/gallery/${work.room}/${work.slug}/`}>
+                      <img
+                        src={work.image}
+                        alt={`${painter.name} judged by ${critic.name}`}
+                        loading="lazy"
+                      />
+                    </a>
+                  ) : (
+                    <span class="pending">Needs a larger GPU; coming soon</span>
+                  )}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
       </tbody>
     </table>
   </div>

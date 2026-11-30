@@ -49,7 +49,9 @@ const command = [
   description={`“${work.title}”, a VQGAN+CLIP dream in ${room.name}.`}
 >
   <article class="container work">
-    <a class="back" href={`/gallery/${room.id}/`}><Icon icon={faArrowLeft} /> {room.name}</a>
+    <a class="back" href={`/gallery/${room.id}/`}>
+      <Icon icon={faArrowLeft} /> {room.name}
+    </a>
 
     <div class="player" style={`--shape: ${String(recipe.width)} / ${String(recipe.height)}`}>
       <DreamPlayer work={work} controls />
@@ -60,15 +62,21 @@ const command = [
       <h1>{work.title}</h1>
     </header>
 
-    <div class="recipe"><RecipeList recipe={recipe} /></div>
+    <div class="recipe">
+      <RecipeList recipe={recipe} />
+    </div>
 
     <section class="again">
-      <h2>Dream it <em>again</em></h2>
+      <h2>
+        Dream it <em>again</em>
+      </h2>
       <p>
         Same prompt, same models, same seed: the Atelier dreams this very image again. On another
         graphics card it may differ in the smallest details.
       </p>
-      <a class="button button-action" href={COLAB_ATELIER}>Open the Atelier</a>
+      <a class="button button-action" href={COLAB_ATELIER}>
+        Open the Atelier
+      </a>
       <details>
         <summary>Or from a terminal</summary>
         <CommandLine label="With the engine's command line" command={command} />
@@ -76,20 +84,16 @@ const command = [
     </section>
 
     <nav class="siblings" aria-label="More in this room">
-      {
-        previous && (
-          <a href={`/gallery/${room.id}/${previous.slug}/`}>
-            <Icon icon={faArrowLeft} /> {previous.title}
-          </a>
-        )
-      }
-      {
-        next && (
-          <a class="next" href={`/gallery/${room.id}/${next.slug}/`}>
-            {next.title} <Icon icon={faArrowRight} />
-          </a>
-        )
-      }
+      {previous && (
+        <a href={`/gallery/${room.id}/${previous.slug}/`}>
+          <Icon icon={faArrowLeft} /> {previous.title}
+        </a>
+      )}
+      {next && (
+        <a class="next" href={`/gallery/${room.id}/${next.slug}/`}>
+          {next.title} <Icon icon={faArrowRight} />
+        </a>
+      )}
     </nav>
   </article>
 </Page>

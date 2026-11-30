@@ -32,16 +32,24 @@ const dreams = works.map((work) => ({ title: work.title, video: work.video, imag
     muted
     playsinline
     preload="auto"
-    aria-hidden="true"></video>
+    aria-hidden="true"
+  ></video>
   <div class="veil" aria-hidden="true"></div>
 
   <div class="words">
-    <h1>Dreams from <em>a few words</em></h1>
+    <h1>
+      Dreams from <em>a few words</em>
+    </h1>
     <p class="prompt" aria-hidden="true">
-      <span class="typed" data-typed>{first.title}</span><span class="caret"></span>
+      <span class="typed" data-typed>
+        {first.title}
+      </span>
+      <span class="caret"></span>
     </p>
     <p class="lead">The text-to-image dreams of 2021, kept exactly as they were.</p>
-    <a class="button button-action" href="/gallery/">Enter the gallery</a>
+    <a class="button button-action" href="/gallery/">
+      Enter the gallery
+    </a>
   </div>
 
   <a class="drift" href={`#${next}`}>

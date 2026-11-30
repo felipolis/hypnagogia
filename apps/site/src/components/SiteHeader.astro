@@ -17,18 +17,13 @@ const current = Astro.url.pathname;
     </a>
     <nav aria-label="Main">
       <ul>
-        {
-          PAGES.map((page) => (
-            <li>
-              <a
-                href={page.href}
-                aria-current={current.startsWith(page.href) ? 'page' : undefined}
-              >
-                {page.label}
-              </a>
-            </li>
-          ))
-        }
+        {PAGES.map((page) => (
+          <li>
+            <a href={page.href} aria-current={current.startsWith(page.href) ? 'page' : undefined}>
+              {page.label}
+            </a>
+          </li>
+        ))}
       </ul>
     </nav>
   </div>

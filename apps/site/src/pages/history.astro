@@ -36,32 +36,30 @@ const years = [...new Set(TIMELINE.map((moment) => moment.dateTime.slice(0, 4)))
   </PageIntro>
 
   <div class="container timeline">
-    {
-      years.map(({ year, moments }) => (
-        <section class="year" data-reveal>
-          <h2>{year}</h2>
-          <ol>
-            {moments.map((moment) => (
-              <li class="moment">
-                <time datetime={moment.dateTime}>{moment.when}</time>
-                <h3>{moment.title}</h3>
-                <p>{moment.text}</p>
-                <p class="links">
-                  <a href={moment.source.href} rel="external">
-                    {moment.source.label} <Icon icon={faArrowUpRightFromSquare} />
+    {years.map(({ year, moments }) => (
+      <section class="year" data-reveal>
+        <h2>{year}</h2>
+        <ol>
+          {moments.map((moment) => (
+            <li class="moment">
+              <time datetime={moment.dateTime}>{moment.when}</time>
+              <h3>{moment.title}</h3>
+              <p>{moment.text}</p>
+              <p class="links">
+                <a href={moment.source.href} rel="external">
+                  {moment.source.label} <Icon icon={faArrowUpRightFromSquare} />
+                </a>
+                {moment.room && (
+                  <a href={`/gallery/${moment.room}/`}>
+                    {roomName(moment.room)} <Icon icon={faArrowRight} />
                   </a>
-                  {moment.room && (
-                    <a href={`/gallery/${moment.room}/`}>
-                      {roomName(moment.room)} <Icon icon={faArrowRight} />
-                    </a>
-                  )}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ))
-    }
+                )}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
   </div>
 
   <section class="container models" data-reveal>
@@ -84,15 +82,13 @@ const years = [...new Set(TIMELINE.map((moment) => moment.dateTime.slice(0, 4)))
           </tr>
         </thead>
         <tbody>
-          {
-            vqgans.map((model) => (
-              <tr>
-                <th scope="row">{model.name}</th>
-                <td>{model.trainedOn}</td>
-                <td>{model.codes.toLocaleString('en')}</td>
-              </tr>
-            ))
-          }
+          {vqgans.map((model) => (
+            <tr>
+              <th scope="row">{model.name}</th>
+              <td>{model.trainedOn}</td>
+              <td>{model.codes.toLocaleString('en')}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
       <table>
@@ -104,14 +100,12 @@ const years = [...new Set(TIMELINE.map((moment) => moment.dateTime.slice(0, 4)))
           </tr>
         </thead>
         <tbody>
-          {
-            perceptors.map((model) => (
-              <tr>
-                <th scope="row">{model.name}</th>
-                <td>{releaseMonth(model)}</td>
-              </tr>
-            ))
-          }
+          {perceptors.map((model) => (
+            <tr>
+              <th scope="row">{model.name}</th>
+              <td>{releaseMonth(model)}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

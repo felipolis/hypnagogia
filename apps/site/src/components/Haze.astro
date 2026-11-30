@@ -16,7 +16,9 @@ const shown = Astro.props.works.slice(0, CORNERS);
 ---
 
 <div class="haze" aria-hidden="true" style={`--count: ${String(shown.length)}`}>
-  {shown.map((work, index) => <img src={work.image} alt="" style={`--index: ${String(index)}`} />)}
+  {shown.map((work, index) => (
+    <img src={work.image} alt="" style={`--index: ${String(index)}`} />
+  ))}
 </div>
 
 <style>

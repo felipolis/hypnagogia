@@ -21,14 +21,12 @@ const rows = [
 ---
 
 <dl class="recipe">
-  {
-    rows.map(([label, value]) => (
-      <div>
-        <dt>{label}</dt>
-        <dd>{value}</dd>
-      </div>
-    ))
-  }
+  {rows.map(([label, value]) => (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  ))}
 </dl>
 
 <style>

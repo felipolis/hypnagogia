@@ -1,5 +1,7 @@
 # Generated or owned by other tools
 pnpm-lock.yaml
+/target/
+apps/desktop/src-tauri/gen/
 dist/
 .astro/
 .wrangler/

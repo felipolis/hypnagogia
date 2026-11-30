@@ -20,43 +20,43 @@ const { rooms, id } = Astro.props;
 
 <section class="container rooms" id={id} aria-labelledby={`${id}-title`}>
   <header data-reveal>
-    <h2 id={`${id}-title`}>Rooms to <em>wander</em></h2>
+    <h2 id={`${id}-title`}>
+      Rooms to <em>wander</em>
+    </h2>
     <p>Each one holds a different kind of dream, made from a few words by the models of 2021.</p>
   </header>
   <ol>
-    {
-      rooms.map((room, index) => {
-        const [cover] = room.works;
-        return (
-          cover && (
-            <li data-reveal>
-              <a class="room" href={`/gallery/${room.id}/`} data-dream>
-                <div class="frame">
-                  <img
-                    src={cover.image}
-                    alt=""
-                    width={cover.recipe.width}
-                    height={cover.recipe.height}
-                    loading="lazy"
-                  />
-                  <video src={cover.video} muted playsinline loop preload="none" aria-hidden="true" />
-                </div>
-                <div class="caption">
-                  <span class="number" aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <h3>{room.name}</h3>
-                  <p>{room.description}</p>
-                  <span class="enter">
-                    {room.works.length} dreams <Icon icon={faArrowRight} />
-                  </span>
-                </div>
-              </a>
-            </li>
-          )
-        );
-      })
-    }
+    {rooms.map((room, index) => {
+      const [cover] = room.works;
+      return (
+        cover && (
+          <li data-reveal>
+            <a class="room" href={`/gallery/${room.id}/`} data-dream>
+              <div class="frame">
+                <img
+                  src={cover.image}
+                  alt=""
+                  width={cover.recipe.width}
+                  height={cover.recipe.height}
+                  loading="lazy"
+                />
+                <video src={cover.video} muted playsinline loop preload="none" aria-hidden="true" />
+              </div>
+              <div class="caption">
+                <span class="number" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <h3>{room.name}</h3>
+                <p>{room.description}</p>
+                <span class="enter">
+                  {room.works.length} dreams <Icon icon={faArrowRight} />
+                </span>
+              </div>
+            </a>
+          </li>
+        )
+      );
+    })}
   </ol>
 </section>
 

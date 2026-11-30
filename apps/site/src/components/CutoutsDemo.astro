@@ -28,14 +28,22 @@ const { recipe } = work;
   data-cut-power={recipe.cutPower}
 >
   <div class="source">
-    <img src={work.image} alt={work.title} width={recipe.width} height={recipe.height} loading="lazy" />
+    <img
+      src={work.image}
+      alt={work.title}
+      width={recipe.width}
+      height={recipe.height}
+      loading="lazy"
+    />
   </div>
   <ul class="crops" aria-hidden="true">
-    {Array.from({ length: CROPS_SHOWN }, () => <li></li>)}
+    {Array.from({ length: CROPS_SHOWN }, () => (
+      <li></li>
+    ))}
   </ul>
   <figcaption>
-    {CROPS_SHOWN} of the {recipe.cutouts} crops CLIP judged at one step of “{work.title}”: every size, some
-    flipped, some turned.
+    {CROPS_SHOWN} of the {recipe.cutouts} crops CLIP judged at one step of “{work.title}”: every
+    size, some flipped, some turned.
   </figcaption>
 </figure>
 

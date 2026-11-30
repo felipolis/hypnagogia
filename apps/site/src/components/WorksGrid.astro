@@ -11,13 +11,11 @@ const { works } = Astro.props;
 ---
 
 <ul class="grid">
-  {
-    works.map((work) => (
-      <li data-reveal>
-        <WorkCard work={work} />
-      </li>
-    ))
-  }
+  {works.map((work) => (
+    <li data-reveal>
+      <WorkCard work={work} />
+    </li>
+  ))}
 </ul>
 
 <style>

@@ -29,9 +29,12 @@ const { recipe } = work;
     aria-label={`The dream "${work.title}" forming from noise`}
   ></video>
   <figcaption>
-    <span class="progress" aria-hidden="true"><span data-progress-bar></span></span>
+    <span class="progress" aria-hidden="true">
+      <span data-progress-bar></span>
+    </span>
     <span class="meta">
-      iteration <span data-iteration>{recipe.iterations}</span> / {recipe.iterations} · seed {recipe.seed}
+      iteration <span data-iteration>{recipe.iterations}</span> / {recipe.iterations} · seed{' '}
+      {recipe.seed}
     </span>
   </figcaption>
 </figure>

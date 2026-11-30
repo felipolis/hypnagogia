@@ -67,8 +67,8 @@ const SETTINGS = [
   <PageIntro eyebrow="The Atelier" title="Dream your own">
     <p>
       Write a prompt, choose the painter and the critic, and turn the same knobs the 2021 notebooks
-      had. Hypnagogia has no servers to dream on: your dreams are made on a graphics card you choose,
-      and stay yours.
+      had. Hypnagogia has no servers to dream on: your dreams are made on a graphics card you
+      choose, and stay yours.
     </p>
   </PageIntro>
 
@@ -80,7 +80,9 @@ const SETTINGS = [
         The Atelier notebook runs on Google Colab, where Google lends you a graphics card for free
         within its limits. A Google account is all you need.
       </p>
-      <a class="button button-action" href={COLAB_ATELIER}>Open the Atelier in Colab</a>
+      <a class="button button-action" href={COLAB_ATELIER}>
+        Open the Atelier in Colab
+      </a>
     </section>
 
     <section class="way" data-reveal>
@@ -90,7 +92,9 @@ const SETTINGS = [
         A desktop app for Windows, macOS and Linux that dreams on your own graphics card, with no
         notebook in sight. It is being built.
       </p>
-      <a class="link-quiet" href={REPOSITORY}><Icon icon={faGithub} /> Follow it on GitHub <Icon icon={faArrowRight} /></a>
+      <a class="link-quiet" href={REPOSITORY}>
+        <Icon icon={faGithub} /> Follow it on GitHub <Icon icon={faArrowRight} />
+      </a>
     </section>
 
     <section class="way terminal" data-reveal>
@@ -99,8 +103,8 @@ const SETTINGS = [
         <h2>From a terminal</h2>
         <p>
           The engine behind both is a Python package with a command line. It needs
-          <a href="https://docs.astral.sh/uv/">uv</a>, which installs the right Python and PyTorch by
-          itself.
+          <a href="https://docs.astral.sh/uv/">uv</a>, which installs the right Python and PyTorch
+          by itself.
         </p>
       </div>
       <CommandLine label="Dream from a terminal" command={INSTALL} />
@@ -112,8 +116,8 @@ const SETTINGS = [
       <p class="eyebrow">Lab mode</p>
       <h2>Every knob, explained</h2>
       <p>
-        The notebooks of 2021 handed you a wall of numbers. These are the same numbers, with what each
-        one does. Every work in the gallery lists the ones it was made with.
+        The notebooks of 2021 handed you a wall of numbers. These are the same numbers, with what
+        each one does. Every work in the gallery lists the ones it was made with.
       </p>
       <p>
         Memory is the limit. On an 8 GB laptop card, a 400 × 400 dream with the default models fits;
@@ -121,14 +125,12 @@ const SETTINGS = [
       </p>
     </div>
     <dl>
-      {
-        SETTINGS.map((setting) => (
-          <div>
-            <dt>{setting.name}</dt>
-            <dd>{setting.text}</dd>
-          </div>
-        ))
-      }
+      {SETTINGS.map((setting) => (
+        <div>
+          <dt>{setting.name}</dt>
+          <dd>{setting.text}</dd>
+        </div>
+      ))}
     </dl>
   </section>
 </Page>
