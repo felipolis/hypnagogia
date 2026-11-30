@@ -6,8 +6,10 @@ hypnagogia batch recipes/ --out dreams/
 """
 
 import argparse
+import sys
 from pathlib import Path
 
+import torch
 from platformdirs import user_data_path
 
 from hypnagogia_engine.catalog import load_catalog
@@ -119,16 +121,26 @@ def _dream(arguments: argparse.Namespace, store: ModelStore) -> None:
 def _batch(arguments: argparse.Namespace, store: ModelStore) -> None:
     dreamer = _dreamer(store)
     recipes = sorted(arguments.recipes.rglob(RECIPE_PATTERN))
+    too_large: list[str] = []
     for number, recipe in enumerate(recipes, start=1):
-        name = recipe.relative_to(arguments.recipes).with_suffix("")
+        name = recipe.relative_to(arguments.recipes).with_suffix("").as_posix()
         folder = arguments.out / name
         # The recipe is the last file a dream saves, so its presence means the dream is whole.
         if (folder / RECIPE_NAME).exists():
-            print(f"[{number}/{len(recipes)}] {name.as_posix()}: already dreamed")
+            print(f"[{number}/{len(recipes)}] {name}: already dreamed")
             continue
-        print(f"[{number}/{len(recipes)}] {name.as_posix()}")
+        print(f"[{number}/{len(recipes)}] {name}")
         settings = DreamSettings.model_validate_json(recipe.read_text(encoding="utf-8"))
-        _record(dreamer, settings, folder)
+        try:
+            _record(dreamer, settings, folder)
+        except torch.OutOfMemoryError:
+            # The next recipes may use smaller models: free what this one took and go on.
+            torch.cuda.empty_cache()
+            too_large.append(name)
+            print("  Skipped: it needs more GPU memory than this machine has.")
+    if too_large:
+        listed = "\n  ".join(too_large)
+        sys.exit(f"{len(too_large)} recipes need more GPU memory:\n  {listed}")
 
 
 def _dreamer(store: ModelStore) -> Dreamer:
