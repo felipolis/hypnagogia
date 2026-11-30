@@ -1,0 +1,133 @@
+name: Release
+
+# On every push to `main`, release-please keeps a release pull request up to
+# date with the next version and changelog, worked out from the Conventional
+# Commits since the last release. Merging that pull request creates a draft
+# release; this workflow then builds the installers for every platform,
+# attaches them and publishes the release.
+#
+# It is all one workflow because releases and tags created with the default
+# GITHUB_TOKEN do not trigger other workflows.
+on:
+  push:
+    branches: [main]
+
+# Never cancel a release halfway through.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release-please:
+    name: Prepare release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      id: ${{ steps.release.outputs.id }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v5
+
+  installers:
+    name: Installers for ${{ matrix.name }}
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            args: ''
+          # One app for Apple silicon and Intel Macs: macOS runs the right half
+          # of it, so nobody has to know which chip their Mac has.
+          - name: macOS
+            os: macos-latest
+            args: --target universal-apple-darwin
+          - name: Linux
+            os: ubuntu-22.04
+            args: ''
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+      - name: Install the system libraries Tauri needs on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev libxdo-dev libssl-dev patchelf
+      # A universal app is compiled for both chips.
+      - name: Add the macOS targets
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Signs the update bundles; installed copies only accept updates
+          # signed with this key (its public half is in tauri.conf.json).
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          # The app lives in a pnpm workspace; build it with its own Tauri CLI.
+          projectPath: apps/desktop
+          tauriScript: pnpm tauri
+          releaseId: ${{ needs.release-please.outputs.id }}
+          args: ${{ matrix.args }}
+          # Update Windows copies with the setup.exe the site recommends, not the MSI.
+          updaterJsonPreferNsis: true
+
+  publish:
+    name: Publish release
+    needs: [release-please, installers]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+      # Node runs the TypeScript script as it is; it needs no dependencies.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      # GitHub lists release files by their technical names only; the guide
+      # says, in plain words, which one each system needs.
+      - name: Write the download guide into the release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.release-please.outputs.id }}
+          # Set the SITE_URL repository variable once the website is online.
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: node tools/release/download-guide.ts
+      # The tag is named again so the release is published under it even if
+      # the draft lost it along the way.
+      - name: Publish the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.release-please.outputs.id }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: >
+          gh api --method PATCH "repos/${{ github.repository }}/releases/$RELEASE_ID"
+          -f tag_name="$TAG" -F draft=false -f make_latest=true
