@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.2](https://github.com/felipolis/hypnagogia/compare/v0.2.1...v0.2.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **desktop:** list the qualities from quickest to finest ([95f7d1b](https://github.com/felipolis/hypnagogia/commit/95f7d1bfa39e051291b3ca95cc4fbd7dbd19807a))
+* **site:** keep the iteration slider's video moving while it is dragged ([02cdec5](https://github.com/felipolis/hypnagogia/commit/02cdec587001d17ad8c8dbe132e747ef083ad6a6))
+
 ## [0.2.1](https://github.com/felipolis/hypnagogia/compare/v0.2.0...v0.2.1) (2026-12-01)
 
 
