@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/felipolis/hypnagogia/compare/v0.2.0...v0.2.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* free a dream's GPU memory once it has run out, not while handling it ([acd1320](https://github.com/felipolis/hypnagogia/commit/acd13201b36ab847b68118d93c2cc34a4f28e6aa))
+
 ## [0.2.0](https://github.com/felipolis/hypnagogia/compare/v0.1.0...v0.2.0) (2026-12-01)
 
 
