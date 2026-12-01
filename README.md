@@ -78,7 +78,7 @@ The list lives in [`engine/src/hypnagogia_engine/catalog.json`](engine/src/hypna
 
 ### In Colab
 
-[`engine/notebooks/atelier.ipynb`](https://colab.research.google.com/github/felipolis/hypnagogia/blob/main/engine/notebooks/atelier.ipynb) installs the engine from this repository and dreams on Colab's GPU, showing the image as it forms, with the same models and settings as everywhere else. Like the desktop Atelier, it offers Text2Art's qualities or a custom one with any critics ticked, can start a dream from a picture, and dreams a kept `recipe.json` again, seed and all. The large CLIPs need more than 8 GB of GPU memory; Colab's paid GPUs, such as the A100, have plenty.
+[`engine/notebooks/atelier.ipynb`](https://colab.research.google.com/github/felipolis/hypnagogia/blob/main/engine/notebooks/atelier.ipynb) installs the engine from this repository and dreams on Colab's GPU, showing the image as it forms, with the same models and settings as everywhere else. Like the desktop Atelier, it offers Text2Art's qualities or a custom one with any critics ticked, can start a dream from a picture, and dreams a kept `recipe.json` again, seed and all. The large CLIPs need more than 8 GB of GPU memory; Colab's paid GPUs, such as the A100, have plenty, though `rn50x64` with 64 cutouts needs the 80 GB A100.
 
 ## The website
 
