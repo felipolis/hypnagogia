@@ -11,9 +11,13 @@
 
 * {
   margin: 0;
+  /* Not inherited, so every scrolling box asks for it. */
+  scrollbar-width: thin;
 }
 
 html {
+  /* Inherited by every scrolling box, the page's own scrollbar included. */
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }

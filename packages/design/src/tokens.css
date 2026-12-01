@@ -33,6 +33,11 @@
   --color-on-action: #fff8ee;
   --color-focus: #f2b483;
 
+  /* Colour: scrollbars, a dim candle on no track. The thumb reads at 3.4:1 on the night,
+     above the 3:1 a control needs. */
+  --color-scrollbar-thumb: rgb(242 180 131 / 0.5);
+  --color-scrollbar-track: transparent;
+
   /* Light and shadow */
   --shadow-artwork: 0 2rem 4rem -2rem rgb(0 0 0 / 0.8);
   --shadow-action: 0 0.75rem 2.5rem -0.75rem rgb(196 54 90 / 0.6);
