@@ -12,6 +12,18 @@ Hypnagogia keeps that technique alive exactly as it was: the same models, the sa
 
 [![Open the Atelier in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/felipolis/hypnagogia/blob/main/engine/notebooks/atelier.ipynb)
 
+## Install
+
+Download the Atelier from the [latest release](https://github.com/felipolis/hypnagogia/releases/latest): the release notes say which file is for which system, and [the website](https://hypnagogia.felipolis.workers.dev/atelier/#downloads) picks it for you.
+
+The installers are not signed yet, so the first launch needs one extra step:
+
+- **Windows:** SmartScreen may say it protected your PC. Choose **More info**, then **Run anyway**.
+- **macOS:** the app is not notarized. The first time, open **System Settings › Privacy & Security** and choose **Open Anyway**.
+- **Linux:** make the AppImage executable (`chmod +x Hypnagogia_*.AppImage`), or install the `.deb` or `.rpm`.
+
+The first time it opens, the Atelier downloads its dream engine (Python, PyTorch and VQGAN+CLIP, about 3 GB), once. An NVIDIA graphics card with 8 GB, or an Apple silicon Mac, dreams in minutes; without one, dreams run on the processor, far more slowly.
+
 ## The engine
 
 `engine/` is a Python package that dreams an image, and a video of it forming, from text prompts. It runs on an NVIDIA GPU, on a Mac's GPU, or (slowly) on any CPU.
