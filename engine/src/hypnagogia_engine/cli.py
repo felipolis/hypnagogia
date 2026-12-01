@@ -176,16 +176,29 @@ def _batch(arguments: argparse.Namespace, store: ModelStore) -> None:
             continue
         print(f"[{number}/{len(recipes)}] {name}")
         settings = DreamSettings.model_validate_json(recipe.read_text(encoding="utf-8"))
-        try:
-            _record(dreamer, settings, folder)
-        except torch.OutOfMemoryError:
-            # The next recipes may use smaller models: free what this one took and go on.
-            torch.cuda.empty_cache()
+        if not _record_if_it_fits(dreamer, settings, folder):
+            # The next recipes may use smaller models: go on with them.
             too_large.append(name)
             print("  Skipped: it needs more GPU memory than this machine has.")
     if too_large:
         listed = "\n  ".join(too_large)
         sys.exit(f"{len(too_large)} recipes need more GPU memory:\n  {listed}")
+
+
+def _record_if_it_fits(dreamer: Dreamer, settings: DreamSettings, folder: Path) -> bool:
+    """Dream and save a recipe; False, with the GPU memory it took freed, if it did not fit."""
+    try:
+        _record(dreamer, settings, folder)
+    except torch.OutOfMemoryError:
+        ran_out = True
+    else:
+        ran_out = False
+    if ran_out:
+        # Freed only after the except clause: until it ends, the exception keeps the failed
+        # dream's frames and tensors alive (PyTorch FAQ, "My out of memory exception handler
+        # can't allocate memory").
+        torch.cuda.empty_cache()
+    return not ran_out
 
 
 def _dreamer(store: ModelStore) -> Dreamer:

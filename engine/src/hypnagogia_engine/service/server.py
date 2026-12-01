@@ -162,10 +162,19 @@ class Server:
             self.send(CancelledEvent(id=request.id))
             return
         self._current = request.id
+        ran_out = False
         try:
             self._dream(request, dreams)
         except torch.OutOfMemoryError:
-            # Free what the dream took, so a smaller one can follow.
+            ran_out = True
+        except (OSError, RuntimeError, ValueError) as error:
+            self.send(FailedEvent(id=request.id, reason=FailureReason.ERROR, message=str(error)))
+        finally:
+            self._current = None
+        if ran_out:
+            # Free what the dream took, so a smaller one can follow. Only after the except
+            # clause: until it ends, the exception keeps the dream's tensors alive (PyTorch
+            # FAQ, "My out of memory exception handler can't allocate memory").
             torch.cuda.empty_cache()
             self.send(
                 FailedEvent(
@@ -174,10 +183,6 @@ class Server:
                     message="This dream needs more memory than the graphics card has.",
                 )
             )
-        except (OSError, RuntimeError, ValueError) as error:
-            self.send(FailedEvent(id=request.id, reason=FailureReason.ERROR, message=str(error)))
-        finally:
-            self._current = None
 
     def _dream(self, request: DreamRequest, dreams: Dreams) -> None:
         settings = request.settings
