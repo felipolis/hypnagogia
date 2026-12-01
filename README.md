@@ -8,7 +8,7 @@ Hypnagogia keeps that technique alive exactly as it was: the same models, the sa
 
 <p align="center"><img src="docs/media/website.webp" alt="The website opens on a dream forming behind the words: Dreams from a few words" width="800"></p>
 
-[Download the Atelier](https://github.com/felipolis/hypnagogia/releases/latest) for Windows, macOS or Linux, or dream in your browser:
+**[Visit the gallery](https://hypnagogia.felipolis.workers.dev)** · [Download the Atelier](https://github.com/felipolis/hypnagogia/releases/latest) for Windows, macOS or Linux, or dream in your browser:
 
 [![Open the Atelier in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/felipolis/hypnagogia/blob/main/engine/notebooks/atelier.ipynb)
 
