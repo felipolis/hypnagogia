@@ -1,6 +1,6 @@
 /**
  * The gallery: every room with its works, each joined to its published media. Works whose
- * media is not published yet (the dreams still waiting for a larger GPU) are left out.
+ * media is not published yet are left out.
  */
 import { getCollection, type CollectionEntry } from 'astro:content';
 
