@@ -17,16 +17,17 @@ def _code(notebook: Path) -> str:
     return "".join("".join(cell["source"]) for cell in cells if cell["cell_type"] == "code")
 
 
-def _text(notebook: Path) -> str:
-    cells = json.loads(notebook.read_text(encoding="utf-8"))["cells"]
-    return "".join("".join(cell["source"]) for cell in cells if cell["cell_type"] == "markdown")
-
-
 def _choices(notebook: Path, field: str) -> set[str]:
     """The options of a Colab dropdown: `field = "x"  # @param ["x", "y"]`."""
     match = re.search(rf"^{field} = .*# @param (\[.*\])$", _code(notebook), re.MULTILINE)
     assert match is not None, f"{notebook.name} has no {field} dropdown"
     return set(json.loads(match.group(1)))
+
+
+def _checkbox(notebook: Path, field: str) -> bool:
+    """Whether the notebook has a Colab checkbox: `field = False  # @param {type:"boolean"}`."""
+    pattern = rf'^{field} = (True|False)  # @param {{type:"boolean"}}$'
+    return re.search(pattern, _code(notebook), re.MULTILINE) is not None
 
 
 @pytest.mark.parametrize("notebook", NOTEBOOKS, ids=lambda path: path.name)
@@ -41,10 +42,12 @@ def test_the_atelier_offers_exactly_the_catalog_models_and_qualities() -> None:
     atelier = ENGINE / "notebooks" / "atelier.ipynb"
     catalog = load_catalog()
     assert _choices(atelier, "vqgan") == {entry.id for entry in catalog.vqgans}
-    assert _choices(atelier, "quality") == set(Quality)
-    # The critics are typed in, so every one the catalog has must be in the notebook's table.
+    assert _choices(atelier, "quality") == {*Quality, "custom"}
+    # One checkbox per critic, named after its id, and the code reads each back by its id.
     for entry in catalog.perceptors:
-        assert f"`{entry.id}`" in _text(atelier), entry.id
+        field = entry.id.replace("-", "_")
+        assert _checkbox(atelier, field), entry.id
+        assert f'"{entry.id}": {field},' in _code(atelier), entry.id
 
 
 def test_the_collection_notebook_offers_every_room() -> None:
