@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0](https://github.com/felipolis/hypnagogia/compare/v0.1.0...v0.2.0) (2026-12-01)
+
+
+### Features
+
+* scrollbars in the night's colours ([7aeadf2](https://github.com/felipolis/hypnagogia/commit/7aeadf2bd1d7d76bd9548fd0b53dc8aadfe37292))
+* Text2Art's three qualities, with several critics judging together ([9eb9e8a](https://github.com/felipolis/hypnagogia/commit/9eb9e8a79026d0cf14e94ad3b61e76c1ac43c3a0))
+* the Colab Atelier catches up with the desktop one ([a77fb4b](https://github.com/felipolis/hypnagogia/commit/a77fb4b35b6abea9eebb8e1f8d539bd3a2e365a1))
+
 ## 0.1.0 (2026-12-01)
 
 
