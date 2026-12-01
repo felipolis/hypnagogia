@@ -1,0 +1,30 @@
+# Changelog
+
+## 0.1.0 (2026-12-01)
+
+
+### Features
+
+* **desktop:** link to the website from the settings ([7e7ab0f](https://github.com/felipolis/hypnagogia/commit/7e7ab0f65f1f9c0fc26ea14f4be321ff99bbf3ef))
+* **desktop:** the Atelier, to dream on your own computer ([1bb1f2e](https://github.com/felipolis/hypnagogia/commit/1bb1f2ebc592f534a0ac46c1d4a987a5c6c1e9e7))
+* **engine:** a friendlier Colab Atelier ([204609c](https://github.com/felipolis/hypnagogia/commit/204609c1d471e82092107c0611818cdaf13c98ec))
+* **engine:** a service mode for the desktop Atelier ([a62971f](https://github.com/felipolis/hypnagogia/commit/a62971fc5c843a3b5ca8afbc2281375a045fde08))
+* **engine:** describe the models for people, not only for downloads ([10ae390](https://github.com/felipolis/hypnagogia/commit/10ae390b9f97ebbec3940d380a4b5e318b0a2bc3))
+* **engine:** dream a whole folder of recipes in one go ([a54c3f2](https://github.com/felipolis/hypnagogia/commit/a54c3f29666ad1d4e241582878dd3a04fa4c2728))
+* **engine:** dream images and videos with VQGAN+CLIP ([97b6115](https://github.com/felipolis/hypnagogia/commit/97b61159f6f08972157886b398044e64d3063ea8))
+* **engine:** dream in Google Colab ([e1a1f84](https://github.com/felipolis/hypnagogia/commit/e1a1f84a2f90b7d564405bec0cf14bf41126ad13))
+* **site:** a calmer site, with fewer things on screen at once ([0ea018c](https://github.com/felipolis/hypnagogia/commit/0ea018cf6e04e0b6fc8e571b9c99b402ed67d624))
+* **site:** a softer, dreamier look ([c772dc8](https://github.com/felipolis/hypnagogia/commit/c772dc80fd3460ee9d5a74e1746a29b102cb1004))
+* **site:** download the Atelier ([ad37914](https://github.com/felipolis/hypnagogia/commit/ad3791452d040424d2f29795ab227c3d4e27bab1))
+* **site:** open on a dream filling the whole screen ([a6f089d](https://github.com/felipolis/hypnagogia/commit/a6f089dd544089a49ef8862ce50a56c916209680))
+* **site:** the website, with the gallery, how it works and the history ([369cd11](https://github.com/felipolis/hypnagogia/commit/369cd11b12b2b3ff5608c7a3ef29dd92e6bc4729))
+
+
+### Bug Fixes
+
+* **desktop:** build the Atelier cleanly on macOS and Linux ([7488f44](https://github.com/felipolis/hypnagogia/commit/7488f4416cffa03a59df9fe993092bb9f45d524f))
+* **desktop:** keep the Atelier's errors small on Linux ([863f9d3](https://github.com/felipolis/hypnagogia/commit/863f9d369dbff8b761ef509b49bc2f00370f485b))
+* **desktop:** say why installing the engine failed ([ed7173e](https://github.com/felipolis/hypnagogia/commit/ed7173e63cdc5c09ba7f764789e0cc71f232df25))
+* **engine:** a batch goes on past a dream that needs more GPU memory ([65c3cc9](https://github.com/felipolis/hypnagogia/commit/65c3cc90d050530bc266e5426b002abc5305d7df))
+* **engine:** end the Colab model download line when it completes ([6fcfd8d](https://github.com/felipolis/hypnagogia/commit/6fcfd8da7d6e757531bfc13695611ac42def380e))
+* **engine:** keep the Colab models on Colab's own disk ([c320df2](https://github.com/felipolis/hypnagogia/commit/c320df2138bcf19ae1fe028815f6e43ab96df21b))
