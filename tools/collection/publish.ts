@@ -25,6 +25,10 @@ const MASTER_IMAGE = 'dream.png';
 // at a fifth of its size (0.8 MB instead of 4.5 MB for 300 frames).
 const VIDEO_CRF = 28;
 const VIDEO_PRESET = 'slow';
+// A frame at most this far from a keyframe, so seeking anywhere decodes a few frames: with
+// x264's default of 250, a seek near the end of a dream took up to 125 ms and the "How it
+// works" slider froze while dragged. Measured on the coral cathedral: 1.28 MB becomes 1.70 MB.
+const VIDEO_KEYFRAME_INTERVAL = 10;
 const IMAGE_QUALITY = 85;
 
 function recipesIn(folder: string): string[] {
@@ -67,6 +71,8 @@ for (const recipe of recipesIn(RECIPES)) {
       VIDEO_PRESET,
       '-crf',
       String(VIDEO_CRF),
+      '-g',
+      String(VIDEO_KEYFRAME_INTERVAL),
       '-pix_fmt',
       'yuv420p',
       '-movflags',

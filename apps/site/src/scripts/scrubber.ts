@@ -1,6 +1,10 @@
 /**
  * Moves a dream's video to the iteration its slider shows. The video holds one frame per
  * iteration, evenly spread, so an iteration is a fraction of its duration.
+ *
+ * A seek started while another is still decoding cancels it, so seeking on every slider
+ * event showed no frame at all during a fast drag. Each seek waits for the one before it to
+ * show its frame, then goes to wherever the slider is by then.
  */
 
 export function scrubIterations(): void {
@@ -12,13 +16,20 @@ export function scrubIterations(): void {
     if (!video || !slider || !value || !iterations) {
       continue;
     }
+    let shown: number | null = null;
     const seek = (): void => {
-      value.textContent = slider.value;
-      if (video.duration) {
-        video.currentTime = (Number(slider.value) / iterations) * video.duration;
+      const wanted = Number(slider.value);
+      if (!video.duration || video.seeking || wanted === shown) {
+        return;
       }
+      shown = wanted;
+      video.currentTime = (wanted / iterations) * video.duration;
     };
-    slider.addEventListener('input', seek);
+    slider.addEventListener('input', () => {
+      value.textContent = slider.value;
+      seek();
+    });
+    video.addEventListener('seeked', seek);
     video.addEventListener('loadedmetadata', seek);
   }
 }
