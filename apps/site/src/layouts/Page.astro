@@ -25,6 +25,7 @@ const FAVICON_SIZE = 64;
 const TOUCH_ICON_SIZE = 180;
 const favicon = await getImage({ src: icon, width: FAVICON_SIZE, format: 'png' });
 const touchIcon = await getImage({ src: icon, width: TOUCH_ICON_SIZE, format: 'png' });
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const fullTitle = title ? `${title} · ${NAME}` : `${NAME} · ${TAGLINE}`;
 ---
 
@@ -37,7 +38,9 @@ const fullTitle = title ? `${title} · ${NAME}` : `${NAME} · ${TAGLINE}`;
     <meta name="description" content={description} />
     <!-- The design system's --color-night; a meta tag cannot read a CSS variable. -->
     <meta name="theme-color" content="#0d0a1c" />
+    <link rel="canonical" href={canonical} />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <link rel="icon" type="image/png" href={favicon.src} />

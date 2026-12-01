@@ -7,6 +7,8 @@ function fromRoot(path: string): string {
 }
 
 export default defineConfig({
+  // Where the site is served (Cloudflare Workers), for its absolute links.
+  site: 'https://hypnagogia.felipolis.workers.dev',
   output: 'static',
   // The site is mostly prose wrapped across lines. Astro 7's default JSX whitespace rules drop
   // the space where a line ends next to an element ("its<em>codebook</em>"); lossless
