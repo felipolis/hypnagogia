@@ -28,7 +28,7 @@ const works = defineCollection({
   schema: z.object({
     prompts: z.array(z.string()).min(1),
     vqgan: z.string(),
-    perceptor: z.string(),
+    perceptors: z.array(z.string()).min(1),
     width: z.number().int().positive(),
     height: z.number().int().positive(),
     iterations: z.number().int().positive(),

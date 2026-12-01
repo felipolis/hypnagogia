@@ -3,6 +3,10 @@
 The loop is Katherine Crowson's VQGAN+CLIP (MIT, see `LICENSES/vqgan-clip.txt`): start
 from random codebook vectors, decode them into an image, score augmented cutouts of it
 against the prompts with CLIP, and let Adam nudge the vectors to score better.
+
+Several CLIP models can judge together, as in `clipit`, the library Text2Art dreamed with:
+critics that judge images of the same size share one batch of cutouts, and their scores
+add up.
 """
 
 import secrets
@@ -82,13 +86,13 @@ class Dreamer:
         self._device = device
         self._download_progress = download_progress
         self._vqgan: tuple[str, Vqgan] | None = None
-        self._perceptor: tuple[str, Perceptor] | None = None
+        self._perceptors: dict[str, Perceptor] = {}
 
     def dream(self, settings: DreamSettings) -> Dream:
         """Start a dream; its steps are computed as they are read."""
         seed = settings.seed if settings.seed is not None else secrets.randbits(SEED_BITS)
         vqgan = self._load_vqgan(settings.vqgan)
-        perceptor = self._load_perceptor(settings.perceptor)
+        perceptors = self._load_perceptors(settings.perceptors)
         # The image is a grid of latents, so its sides snap down to whole latents.
         factor = vqgan.shape.downsampling_factor
         grid = _Grid(columns=settings.width // factor, rows=settings.height // factor)
@@ -96,7 +100,7 @@ class Dreamer:
             seed=seed,
             width=grid.columns * factor,
             height=grid.rows * factor,
-            steps=self._steps(settings, seed, grid, vqgan, perceptor),
+            steps=self._steps(settings, seed, grid, vqgan, perceptors),
         )
 
     def _steps(
@@ -105,7 +109,7 @@ class Dreamer:
         seed: int,
         grid: "_Grid",
         vqgan: Vqgan,
-        perceptor: Perceptor,
+        perceptors: list[Perceptor],
     ) -> Iterator[DreamStep]:
         torch.manual_seed(seed)
         codes = vqgan.codebook.codes
@@ -124,17 +128,20 @@ class Dreamer:
         lowest = codes.min(dim=0).values[None, :, None, None]
         highest = codes.max(dim=0).values[None, :, None, None]
 
-        targets = [
-            PromptLoss(perceptor.embed_text(prompt.text), prompt.weight, prompt.stop)
-            for prompt in settings.prompts
-        ]
-        cutouts = Cutouts(perceptor.input_size, settings.cutouts, settings.cut_power)
+        critics = [_Critic.of(perceptor, settings) for perceptor in perceptors]
+        # One cutter per crop size, in the critics' order, so a single critic cuts as before.
+        cutters = {
+            critic.perceptor.input_size: Cutouts(
+                critic.perceptor.input_size, settings.cutouts, settings.cut_power
+            )
+            for critic in critics
+        }
 
         for iteration in range(settings.iterations):
             optimizer.zero_grad()
             image = self._paint(vqgan, latents)
-            embeds = perceptor.embed_images(cutouts(image))
-            losses = [target(embeds) for target in targets]
+            crops = {size: cut(image) for size, cut in cutters.items()}
+            losses = [loss for critic in critics for loss in critic.judge(crops)]
             if settings.init_weight:
                 losses.append(F.mse_loss(latents, initial) * settings.init_weight / 2)
             loss = torch.stack(losses).sum()
@@ -165,12 +172,40 @@ class Dreamer:
             self._vqgan = (model_id, model)
         return self._vqgan[1]
 
-    def _load_perceptor(self, model_id: str) -> Perceptor:
-        if self._perceptor is None or self._perceptor[0] != model_id:
-            self._perceptor = None
-            entry = self._catalog.perceptor(model_id)
-            self._perceptor = (model_id, Perceptor(entry, self._store, self._device))
-        return self._perceptor[1]
+    def _load_perceptors(self, model_ids: tuple[str, ...]) -> list[Perceptor]:
+        # Let the critics this dream does not use go before the new ones take their memory.
+        self._perceptors = {
+            model_id: perceptor
+            for model_id, perceptor in self._perceptors.items()
+            if model_id in model_ids
+        }
+        for model_id in model_ids:
+            if model_id not in self._perceptors:
+                entry = self._catalog.perceptor(model_id)
+                self._perceptors[model_id] = Perceptor(entry, self._store, self._device)
+        return [self._perceptors[model_id] for model_id in model_ids]
+
+
+@dataclass(frozen=True)
+class _Critic:
+    """A CLIP model and the prompts as it understands them."""
+
+    perceptor: Perceptor
+    targets: list[PromptLoss]
+
+    @classmethod
+    def of(cls, perceptor: Perceptor, settings: DreamSettings) -> "_Critic":
+        """A critic of this dream's prompts."""
+        targets = [
+            PromptLoss(perceptor.embed_text(prompt.text), prompt.weight, prompt.stop)
+            for prompt in settings.prompts
+        ]
+        return cls(perceptor, targets)
+
+    def judge(self, crops: dict[int, torch.Tensor]) -> list[torch.Tensor]:
+        """How far the crops cut for this critic are from each prompt."""
+        embeds = self.perceptor.embed_images(crops[self.perceptor.input_size])
+        return [target(embeds) for target in self.targets]
 
 
 def _to_frame(image: torch.Tensor) -> torch.Tensor:

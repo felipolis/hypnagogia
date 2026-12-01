@@ -43,6 +43,16 @@ With the default models, a laptop RTX 5060 (8 GB) dreams 400x400 at about 1.8 it
 
 Prompts follow the 2021 notebooks' syntax: separate them with `|`, and end one with `:weight` (negative to steer away from it) and `:stop`. Every other setting has a flag; `uv run hypnagogia dream --help` lists them.
 
+Several CLIPs can judge a dream together, as in `clipit`, the library Text2Art dreamed with: `--perceptor vit-b-32 vit-b-16`. Text2Art's three qualities are shortcuts to them, and any flag given after them still wins:
+
+| `--quality` | Critics | Iterations | Cutouts | GPU memory |
+| --- | --- | --- | --- | --- |
+| `sketch` | ViT-B/32 | 200 | 40 | 5.4 GB |
+| `normal` | ViT-B/32 + ViT-B/16 | 350 | 40 | 8.2 GB |
+| `fine` | RN50 + ViT-B/32 + ViT-B/16 | 500 | 40 | 10.3 GB |
+
+Text2Art called them draft, normal and better. The memory is the peak PyTorch reserved on a Colab T4 at 400x400, the largest shape the Atelier offers; 512x288 needs about 0.35 GB less. So an 8 GB card dreams `sketch`, a 10 GB card `normal`, and `fine` needs 12 GB. The desktop Atelier starts at the finest quality the graphics card has the memory for, the Colab notebook at `normal`; without `--quality`, the command line dreams with the 2021 notebooks' defaults (ViT-B/32, 300 iterations, 64 cutouts).
+
 ### The models
 
 | VQGAN, the painter | Trained on | Codebook |
@@ -86,6 +96,8 @@ pnpm --filter @hypnagogia/site build    # into apps/site/dist
 <p align="center"><img src="docs/media/atelier.webp" alt="The Atelier: an owl with galaxies for eyes, just dreamed, beside the lab's settings" width="800"></p>
 
 `apps/desktop/` is the desktop Atelier, a [Tauri](https://tauri.app) app with a Svelte interface, for Windows, macOS and Linux. Its installer stays small: on the first run it downloads [uv](https://docs.astral.sh/uv/) (checked against a pinned SHA-256), and uv installs Python and the engine with exactly the versions of `engine/uv.lock` into the user's local data folder (`Hypnagogia`, the same folder the engine's command line uses, so models are shared).
+
+A dream needs only a prompt, a shape and one of Text2Art's qualities. The lab opens every other setting, including which critics judge together; changing one by hand leaves the qualities behind.
 
 The app then runs `hypnagogia serve` in the background. The engine reads dream requests as JSON lines on its standard input and answers with events on its standard output: each iteration with a preview, a download's progress, the finished files, or why it failed (`engine/src/hypnagogia_engine/service/messages.py` defines them). Dreams are saved, one folder each with its video and recipe, in the user's Pictures folder unless they pick another.
 

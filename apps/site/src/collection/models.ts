@@ -45,6 +45,15 @@ function named<T extends { id: string }>(entries: readonly T[], kind: string, id
 export const vqgan = (id: string): Vqgan => named(vqgans, 'VQGAN', id);
 export const perceptor = (id: string): Perceptor => named(perceptors, 'CLIP model', id);
 
+/** The critic of a work judged by a single CLIP, as the comparison and the demos are. */
+export function soleCritic(ids: readonly string[]): Perceptor {
+  const [id] = ids;
+  if (id === undefined || ids.length > 1) {
+    throw new Error(`Expected a single critic, not ${ids.join(' + ')}.`);
+  }
+  return perceptor(id);
+}
+
 /** "July 2021" */
 export function releaseMonth(model: Perceptor): string {
   const [year = '', month = ''] = model.released.split('-');

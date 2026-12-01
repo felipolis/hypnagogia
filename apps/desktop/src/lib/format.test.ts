@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { deviceLabel, gigabytes, percent } from './format';
+import { deviceLabel, gigabytes, gigabytesNeeded, percent } from './format';
 
 describe('gigabytes', () => {
   it('rounds to the binary gigabytes graphics cards are sold by', () => {
     expect(gigabytes(8_585_216_000)).toBe('8 GB');
+  });
+});
+
+describe('gigabytesNeeded', () => {
+  it('rounds up, so a need never reads as less than it is', () => {
+    expect(gigabytesNeeded(8.19 * 1024 ** 3)).toBe('9 GB');
   });
 });
 

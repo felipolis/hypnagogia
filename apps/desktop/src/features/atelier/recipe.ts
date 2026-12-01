@@ -1,9 +1,9 @@
 /**
  * Turning what the user chose into the engine's recipe: the prompt they
- * wrote, the shape they picked and, in the lab, every setting of 2021.
+ * wrote, the shape and quality they picked and, in the lab, every setting of 2021.
  */
 import { defaults } from '$lib/catalog';
-import type { DreamSettings, Guide } from '$lib/engine';
+import type { Device, DreamSettings, Guide, Quality, QualityPreset } from '$lib/engine';
 
 /** Several prompts are separated like in the 2021 notebooks: `a forest | fog:-0.5`. */
 const PROMPT_SEPARATOR = '|';
@@ -44,7 +44,8 @@ export function formatOf({ width, height }: Shape): Format {
 /** Every setting the lab lets the user change. */
 export interface Lab {
   vqgan: string;
-  perceptor: string;
+  /** The CLIP models that judge together. */
+  perceptors: string[];
   iterations: number;
   stepSize: number;
   cutouts: number;
@@ -55,19 +56,72 @@ export interface Lab {
   initWeight: number;
 }
 
-/** The lab as the engine would set it by itself. */
-export function defaultLab(guide: Guide): Lab {
+/** The lab a new dream starts from: the 2021 defaults, at the quality the device can take. */
+export function defaultLab(guide: Guide, device: Device | null): Lab {
+  return withQuality(
+    {
+      vqgan: defaults.vqgan,
+      perceptors: [],
+      iterations: guide.iterations.default,
+      stepSize: guide.stepSize,
+      cutouts: guide.cutouts.default,
+      cutPower: guide.cutPower,
+      seed: null,
+      initImage: null,
+      initWeight: 0,
+    },
+    guide.qualities[startingQuality(guide, device)],
+  );
+}
+
+/**
+ * The finest quality the graphics card has the memory for. Where its memory is unknown (a
+ * Mac's GPU shares the computer's, and the processor has no limit worth a slower dream) or
+ * too small for any, the quickest.
+ */
+export function startingQuality(guide: Guide, device: Device | null): Quality {
+  const qualities = qualitiesOf(guide);
+  const [quickest] = qualities;
+  if (quickest === undefined) {
+    throw new Error('The engine offers no quality.');
+  }
+  const memory = device?.memoryBytes ?? null;
+  if (memory === null) {
+    return quickest;
+  }
+  return qualities.findLast((quality) => fits(guide.qualities[quality], device)) ?? quickest;
+}
+
+/** Whether the device has the memory a quality needs; unknown memory is taken to fit. */
+export function fits(preset: QualityPreset, device: Device | null): boolean {
+  const memory = device?.memoryBytes ?? null;
+  return memory === null || preset.memoryBytes <= memory;
+}
+
+/** The lab with a quality's critics, iterations and cutouts; everything else stays. */
+export function withQuality(lab: Lab, preset: QualityPreset): Lab {
   return {
-    vqgan: defaults.vqgan,
-    perceptor: defaults.perceptor,
-    iterations: guide.iterations.default,
-    stepSize: guide.stepSize,
-    cutouts: guide.cutouts.default,
-    cutPower: guide.cutPower,
-    seed: null,
-    initImage: null,
-    initWeight: 0,
+    ...lab,
+    perceptors: [...preset.perceptors],
+    iterations: preset.iterations,
+    cutouts: preset.cutouts,
   };
+}
+
+/** The quality the lab is set to, or null once the lab has been changed by hand. */
+export function qualityOf(lab: Lab, guide: Guide): Quality | null {
+  const matches = (preset: QualityPreset): boolean =>
+    preset.iterations === lab.iterations &&
+    preset.cutouts === lab.cutouts &&
+    preset.perceptors.length === lab.perceptors.length &&
+    preset.perceptors.every((id) => lab.perceptors.includes(id));
+  return qualitiesOf(guide).find((quality) => matches(guide.qualities[quality])) ?? null;
+}
+
+/** The qualities on offer, from quickest to finest, as the engine lists them. */
+export function qualitiesOf(guide: Guide): Quality[] {
+  // The record's keys are exactly its qualities: `Object.keys` only loses that in its type.
+  return Object.keys(guide.qualities) as Quality[];
 }
 
 /** The prompts in what the user wrote, each still in the prompt syntax. */
@@ -83,7 +137,7 @@ export function recipe(text: string, size: Shape, lab: Lab): DreamSettings {
   return {
     prompts: promptsOf(text),
     vqgan: lab.vqgan,
-    perceptor: lab.perceptor,
+    perceptors: [...lab.perceptors],
     width: size.width,
     height: size.height,
     iterations: lab.iterations,
@@ -102,7 +156,7 @@ export function fromRecipe(settings: DreamSettings): { text: string; lab: Lab } 
     text: settings.prompts.join(` ${PROMPT_SEPARATOR} `),
     lab: {
       vqgan: settings.vqgan,
-      perceptor: settings.perceptor,
+      perceptors: [...settings.perceptors],
       iterations: settings.iterations,
       stepSize: settings.stepSize,
       cutouts: settings.cutouts,

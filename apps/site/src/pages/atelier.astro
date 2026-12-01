@@ -23,12 +23,16 @@ const SETTINGS = [
     text: 'What to dream. Separate several with “|”, and end one with “:2” to make it count twice or “:-1” to steer away from it.',
   },
   {
+    name: 'Quality',
+    text: 'Text2Art’s sketch, normal and fine: more steps, and more critics judging together. It sets the critics, iterations and cutouts below.',
+  },
+  {
     name: 'Painter',
     text: 'Which VQGAN paints, and so the texture of the dream. ImageNet 16384 is the classic look.',
   },
   {
-    name: 'Critic',
-    text: 'Which CLIP judges. Each sees the prompt differently, and the larger ones need more memory.',
+    name: 'Critics',
+    text: 'Which CLIPs judge. Each sees the prompt differently; several can judge together, each adding memory, and the larger ones need much more.',
   },
   {
     name: 'Size',
@@ -67,7 +71,7 @@ const SETTINGS = [
 >
   <PageIntro eyebrow="The Atelier" title="Dream your own">
     <p>
-      Write a prompt, choose the painter and the critic, and turn the same knobs the 2021 notebooks
+      Write a prompt, choose the painter and the critics, and turn the same knobs the 2021 notebooks
       had. Hypnagogia has no servers to dream on: your dreams are made on a graphics card you
       choose, and stay yours.
     </p>
@@ -125,7 +129,9 @@ const SETTINGS = [
       </p>
       <p>
         Memory is the limit. On an 8 GB laptop card, a 400 × 400 dream with the default models fits;
-        RN50x4, RN50x16, RN50x64 and ViT-L/14 do not, even at 256 × 256.
+        RN50x4, RN50x16, RN50x64 and ViT-L/14 do not, even at 256 × 256. Each critic judging along
+        adds more: an 8 GB card dreams the sketch quality, a 10 GB card the normal one, and the fine
+        one needs 12 GB. The Atelier starts at the finest your card can hold.
       </p>
     </div>
     <dl>

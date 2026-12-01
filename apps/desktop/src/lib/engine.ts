@@ -1,6 +1,7 @@
 /**
  * What the engine says, exactly as it says it: the events of
- * `hypnagogia_engine.service.messages`, which the Atelier passes on untouched.
+ * `hypnagogia_engine.service.messages`, which the Atelier passes on untouched, and the
+ * recipes it saves.
  */
 
 export interface Device {
@@ -16,6 +17,17 @@ export interface Bounds {
   default: number;
 }
 
+/** Text2Art's qualities, from quickest to finest. */
+export type Quality = 'sketch' | 'normal' | 'fine';
+
+/** The critics, iterations and cutouts a quality stands for, and the GPU memory it needs. */
+export interface QualityPreset {
+  perceptors: string[];
+  iterations: number;
+  cutouts: number;
+  memoryBytes: number;
+}
+
 /** What a dream's settings default to and may range over. */
 export interface Guide {
   side: Bounds;
@@ -24,6 +36,8 @@ export interface Guide {
   stepSize: number;
   cutPower: number;
   maxCutPower: number;
+  /** From quickest to finest. */
+  qualities: Record<Quality, QualityPreset>;
 }
 
 /** A dream's recipe, as the engine reads it (`DreamSettings`). */
@@ -31,7 +45,8 @@ export interface DreamSettings {
   /** Each in the prompt syntax: `fog:-0.5`. */
   prompts: string[];
   vqgan: string;
-  perceptor: string;
+  /** The CLIP models that judge together. */
+  perceptors: string[];
   width: number;
   height: number;
   iterations: number;
@@ -42,6 +57,23 @@ export interface DreamSettings {
   seed: number | null;
   initImage: string | null;
   initWeight: number;
+}
+
+/** Settings as version 0.1 saved them, before critics could judge together. */
+interface SingleCriticSettings extends Omit<DreamSettings, 'perceptors'> {
+  perceptor: string;
+}
+
+/** Settings read from a saved recipe, whichever version of the engine saved it. */
+export type SavedSettings = DreamSettings | SingleCriticSettings;
+
+/** A saved recipe's settings, in the shape the engine reads today. */
+export function currentSettings(saved: SavedSettings): DreamSettings {
+  if ('perceptors' in saved) {
+    return saved;
+  }
+  const { perceptor, ...settings } = saved;
+  return { ...settings, perceptors: [perceptor] };
 }
 
 export type FailureReason = 'memory' | 'request' | 'error';

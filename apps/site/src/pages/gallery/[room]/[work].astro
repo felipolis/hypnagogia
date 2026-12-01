@@ -37,7 +37,7 @@ const { recipe } = work;
 // The engine's command line, which dreams this work again from the same recipe.
 const command = [
   `hypnagogia dream "${work.title}"`,
-  `--vqgan ${recipe.vqgan} --perceptor ${recipe.perceptor}`,
+  `--vqgan ${recipe.vqgan} --perceptor ${recipe.perceptors.join(' ')}`,
   `--size ${String(recipe.width)}x${String(recipe.height)} --iterations ${String(recipe.iterations)}`,
   `--seed ${String(recipe.seed)} --out dream`,
 ].join(' \\\n  ');

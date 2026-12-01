@@ -41,11 +41,13 @@ not optional:
   with `strict=True`; never rename them.
 - **The dream loop stays faithful to 2021.** `dreaming/` reproduces Katherine Crowson's
   VQGAN+CLIP and the "VQGAN+CLIP (Updated)" notebook: the cutouts, augmentations, spherical
-  distance loss, Adam on the latents and clamping. Don't "improve" the algorithm; the point of
-  the project is that its images look like the ones people made back then.
+  distance loss, Adam on the latents and clamping. Several critics judging together, and the
+  three qualities (`dreaming/quality.py`), follow `clipit`, the library Text2Art dreamed with.
+  Don't "improve" the algorithm; the point of the project is that its images look like the ones
+  people made back then.
 - **`engine/notebooks/` only use the engine's public API** (`hypnagogia_engine`), so local and
-  Colab dreams are made the same way. Their dropdowns must list exactly the catalog's models and
-  the collection's rooms (a test checks it), and they are saved without outputs.
+  Colab dreams are made the same way. Their dropdowns must list exactly the catalog's models, the
+  qualities and the collection's rooms (a test checks it), and they are saved without outputs.
 - **`catalog.json` is the single list of models.** The engine downloads and loads what it
   describes, and the website and the Atelier present the same entries. Every download is
   pinned by size and SHA-256.

@@ -13,6 +13,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 from pydantic.alias_generators import to_camel
 
+from hypnagogia_engine.dreaming.quality import QUALITIES, Quality, QualityPreset
 from hypnagogia_engine.dreaming.settings import (
     DEFAULT_CUT_POWER,
     DEFAULT_CUTOUTS,
@@ -91,6 +92,8 @@ class Guide(_Message):
     step_size: float
     cut_power: float
     max_cut_power: float
+    # Text2Art's qualities, from quickest to finest.
+    qualities: dict[Quality, QualityPreset]
 
 
 GUIDE = Guide(
@@ -100,6 +103,7 @@ GUIDE = Guide(
     step_size=DEFAULT_STEP_SIZE,
     cut_power=DEFAULT_CUT_POWER,
     max_cut_power=MAX_CUT_POWER,
+    qualities=QUALITIES,
 )
 
 

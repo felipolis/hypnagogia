@@ -1,7 +1,7 @@
 {
   "prompts": ["an aurora over a frozen lake, oil on canvas"],
   "vqgan": "imagenet-16384",
-  "perceptor": "vit-b-32",
+  "perceptors": ["vit-b-32"],
   "width": 512,
   "height": 288,
   "iterations": 300,

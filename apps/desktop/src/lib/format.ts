@@ -9,6 +9,11 @@ export function gigabytes(bytes: number): string {
   return `${String(Math.round(bytes / BYTES_PER_GIB))} GB`;
 }
 
+/** "9 GB": what a card needs at least, so a need of 8.2 GiB does not read as 8 GB. */
+export function gigabytesNeeded(bytes: number): string {
+  return `${String(Math.ceil(bytes / BYTES_PER_GIB))} GB`;
+}
+
 /** "45%" */
 export function percent(done: number, total: number): string {
   return `${String(Math.floor((done / total) * PERCENT))}%`;

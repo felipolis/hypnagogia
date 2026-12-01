@@ -1,7 +1,7 @@
 {
   "prompts": ["a king made of autumn leaves"],
   "vqgan": "imagenet-16384",
-  "perceptor": "vit-b-32",
+  "perceptors": ["vit-b-32"],
   "width": 288,
   "height": 512,
   "iterations": 300,

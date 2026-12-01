@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from hypnagogia_engine.catalog import load_catalog
+from hypnagogia_engine.dreaming.quality import Quality
 
 ENGINE = Path(__file__).parents[1]
 NOTEBOOKS = sorted((ENGINE / "notebooks").glob("*.ipynb"))
@@ -14,6 +15,11 @@ ROOMS = ENGINE.parent / "collection" / "rooms.json"
 def _code(notebook: Path) -> str:
     cells = json.loads(notebook.read_text(encoding="utf-8"))["cells"]
     return "".join("".join(cell["source"]) for cell in cells if cell["cell_type"] == "code")
+
+
+def _text(notebook: Path) -> str:
+    cells = json.loads(notebook.read_text(encoding="utf-8"))["cells"]
+    return "".join("".join(cell["source"]) for cell in cells if cell["cell_type"] == "markdown")
 
 
 def _choices(notebook: Path, field: str) -> set[str]:
@@ -31,11 +37,14 @@ def test_notebooks_are_saved_without_outputs(notebook: Path) -> None:
             assert cell["execution_count"] is None
 
 
-def test_the_atelier_offers_exactly_the_catalog_models() -> None:
+def test_the_atelier_offers_exactly_the_catalog_models_and_qualities() -> None:
     atelier = ENGINE / "notebooks" / "atelier.ipynb"
     catalog = load_catalog()
     assert _choices(atelier, "vqgan") == {entry.id for entry in catalog.vqgans}
-    assert _choices(atelier, "perceptor") == {entry.id for entry in catalog.perceptors}
+    assert _choices(atelier, "quality") == set(Quality)
+    # The critics are typed in, so every one the catalog has must be in the notebook's table.
+    for entry in catalog.perceptors:
+        assert f"`{entry.id}`" in _text(atelier), entry.id
 
 
 def test_the_collection_notebook_offers_every_room() -> None:

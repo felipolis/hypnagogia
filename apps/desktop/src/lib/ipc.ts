@@ -5,7 +5,12 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 
-import type { DreamSettings, EngineEvent } from './engine';
+import {
+  currentSettings,
+  type DreamSettings,
+  type EngineEvent,
+  type SavedSettings,
+} from './engine';
 
 /** How far preparing the atelier has come (`install::Progress`). */
 export type InstallProgress =
@@ -44,7 +49,18 @@ export const startEngine = (): Promise<void> => invoke('start_engine');
 export const dream = (prompt: string, settings: DreamSettings): Promise<Ticket> =>
   invoke('dream', { prompt, settings });
 export const cancelDream = (id: string): Promise<void> => invoke('cancel_dream', { id });
-export const listDreams = (): Promise<SavedDream[]> => invoke('list_dreams');
+/** A saved dream as `list_dreams` returns it: its recipe as whichever engine saved it. */
+interface StoredDream extends Omit<SavedDream, 'recipe'> {
+  recipe: Omit<SavedDream['recipe'], 'settings'> & { settings: SavedSettings };
+}
+
+export async function listDreams(): Promise<SavedDream[]> {
+  const dreams = await invoke<StoredDream[]>('list_dreams');
+  return dreams.map((saved) => ({
+    ...saved,
+    recipe: { ...saved.recipe, settings: currentSettings(saved.recipe.settings) },
+  }));
+}
 
 export const reveal = (path: string): Promise<void> => invoke('reveal', { path });
 export const revealLogs = (): Promise<void> => invoke('reveal_logs');

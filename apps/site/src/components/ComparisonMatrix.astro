@@ -4,7 +4,7 @@
  * CLIP. Pairs not dreamed yet say why.
  */
 import type { Work } from '../collection/gallery';
-import { perceptors, vqgans } from '../collection/models';
+import { perceptors, soleCritic, vqgans } from '../collection/models';
 
 interface Props {
   works: Work[];
@@ -12,7 +12,7 @@ interface Props {
 
 const { works } = Astro.props;
 const byPair = new Map(
-  works.map((work) => [`${work.recipe.vqgan}--${work.recipe.perceptor}`, work]),
+  works.map((work) => [`${work.recipe.vqgan}--${soleCritic(work.recipe.perceptors).id}`, work]),
 );
 const [first] = works;
 const caption = first ? `“${first.title}”, seed ${String(first.recipe.seed)}` : '';

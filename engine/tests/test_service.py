@@ -41,7 +41,7 @@ def dream_request(dream_id: str, folder: Path) -> dict[str, Any]:
         "settings": {
             "prompts": ["a lighthouse"],
             "vqgan": "imagenet-16384",
-            "perceptor": "vit-b-32",
+            "perceptors": ["vit-b-32"],
             "width": WIDTH,
             "height": HEIGHT,
             "iterations": ITERATIONS,
@@ -67,6 +67,7 @@ def test_dreams_a_request_and_reports_every_step(tmp_path: Path) -> None:
     ]
     assert events[0]["device"] == {"kind": "cpu", "name": "test", "memoryBytes": None}
     assert events[0]["guide"]["iterations"]["default"] == DEFAULT_ITERATIONS
+    assert events[0]["guide"]["qualities"]["fine"]["perceptors"] == ["rn50", "vit-b-32", "vit-b-16"]
     assert events[1] == {
         "type": "started",
         "id": "a",

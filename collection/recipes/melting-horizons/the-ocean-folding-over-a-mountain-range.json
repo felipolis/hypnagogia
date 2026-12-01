@@ -1,7 +1,7 @@
 {
   "prompts": ["the ocean folding over a mountain range"],
   "vqgan": "imagenet-16384",
-  "perceptor": "vit-b-32",
+  "perceptors": ["vit-b-32"],
   "width": 512,
   "height": 288,
   "iterations": 300,

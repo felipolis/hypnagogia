@@ -21,7 +21,7 @@ export interface Perceptor extends Model {
 
 export const vqgans: readonly Vqgan[] = catalog.vqgans;
 export const perceptors: readonly Perceptor[] = catalog.perceptors;
-export const defaults: { vqgan: string; perceptor: string } = catalog.defaults;
+export const defaults: { vqgan: string } = catalog.defaults;
 
 /** A model's name, from its id; the id itself for a model the catalog no longer has. */
 export function modelName(models: readonly Model[], id: string): string {

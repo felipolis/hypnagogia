@@ -1,7 +1,7 @@
 ---
 import { getWorks } from '../collection/featured';
 import { getRooms } from '../collection/gallery';
-import { perceptor } from '../collection/models';
+import { soleCritic } from '../collection/models';
 import CodebookGrid from '../components/CodebookGrid.astro';
 import ComparisonMatrix from '../components/ComparisonMatrix.astro';
 import CutoutsDemo from '../components/CutoutsDemo.astro';
@@ -76,8 +76,12 @@ const comparison = (await getRooms()).find((room) => room.id === COMPARISON_ROOM
           Every crop wants to look like the whole prompt on its own. That is why these dreams repeat
           their subject in every corner, and why things melt into each other where crops overlap.
         </p>
+        <p>
+          The critic need not judge alone. Text2Art’s finer qualities set two or three CLIPs on the
+          same crops, and the painting had to please them all.
+        </p>
       </div>
-      <CutoutsDemo work={cut} cutSize={perceptor(cut.recipe.perceptor).inputSize} />
+      <CutoutsDemo work={cut} cutSize={soleCritic(cut.recipe.perceptors).inputSize} />
     </section>
 
     <section class="container loop" data-reveal>

@@ -1,7 +1,7 @@
 {
   "prompts": ["the starry night over a cyberpunk city by Vincent van Gogh"],
   "vqgan": "imagenet-16384",
-  "perceptor": "vit-b-32",
+  "perceptors": ["vit-b-32"],
   "width": 512,
   "height": 288,
   "iterations": 300,

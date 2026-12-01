@@ -2,12 +2,14 @@
 
 hypnagogia models
 hypnagogia dream "a lighthouse in a sea of clouds | fog:-0.5" --seed 7 --out dreams/lighthouse
+hypnagogia dream "a cathedral made of coral" --quality fine --out dreams/cathedral
 hypnagogia batch recipes/ --out dreams/
 hypnagogia serve
 """
 
 import argparse
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import torch
@@ -16,6 +18,7 @@ from platformdirs import user_data_path
 from hypnagogia_engine.catalog import load_catalog
 from hypnagogia_engine.dreaming.dreamer import Dreamer, best_device
 from hypnagogia_engine.dreaming.prompts import parse_prompts
+from hypnagogia_engine.dreaming.quality import QUALITIES, Quality
 from hypnagogia_engine.dreaming.settings import (
     DEFAULT_CUT_POWER,
     DEFAULT_CUTOUTS,
@@ -64,11 +67,21 @@ def _parser() -> argparse.ArgumentParser:
     dream.add_argument("prompts", help='prompts separated by "|", each maybe ending in :weight')
     dream.add_argument("--out", type=Path, required=True, help="the folder to save the dream in")
     dream.add_argument("--vqgan", default=catalog.defaults.vqgan)
-    dream.add_argument("--perceptor", default=catalog.defaults.perceptor, help="the CLIP model")
+    dream.add_argument(
+        "--quality",
+        type=Quality,
+        choices=list(Quality),
+        help="Text2Art's shortcut to the critics, iterations and cutouts; the flags below win",
+    )
+    dream.add_argument(
+        "--perceptor",
+        nargs="+",
+        help=f"the CLIP models that judge together (default: {catalog.defaults.perceptor})",
+    )
     dream.add_argument("--size", type=_size, default=(DEFAULT_SIDE, DEFAULT_SIDE))
-    dream.add_argument("--iterations", type=int, default=DEFAULT_ITERATIONS)
+    dream.add_argument("--iterations", type=int, help=f"(default: {DEFAULT_ITERATIONS})")
     dream.add_argument("--step-size", type=float, default=DEFAULT_STEP_SIZE)
-    dream.add_argument("--cutouts", type=int, default=DEFAULT_CUTOUTS)
+    dream.add_argument("--cutouts", type=int, help=f"(default: {DEFAULT_CUTOUTS})")
     dream.add_argument("--cut-power", type=float, default=DEFAULT_CUT_POWER)
     dream.add_argument("--seed", type=int)
     dream.add_argument("--init-image", type=Path)
@@ -100,9 +113,13 @@ def _list_models(_arguments: argparse.Namespace, store: ModelStore) -> None:
     for vqgan in catalog.vqgans:
         state = "downloaded" if store.has_vqgan(vqgan) else "not downloaded yet"
         print(f"  {vqgan.id:<16} {vqgan.name} ({state})")
-    print("CLIP (--perceptor):")
+    print("CLIP (--perceptor, one or more):")
     for perceptor in catalog.perceptors:
         print(f"  {perceptor.id:<16} {perceptor.name}")
+    print("Quality (--quality):")
+    for quality, preset in QUALITIES.items():
+        critics = " + ".join(preset.perceptors)
+        print(f"  {quality:<16} {critics}, {preset.iterations} iterations")
 
 
 def _report_download(done: int, total: int) -> None:
@@ -110,17 +127,34 @@ def _report_download(done: int, total: int) -> None:
     print(f"\rDownloading the VQGAN: {done * PERCENT // total}%", end="\n" if finished else "")
 
 
+@dataclass(frozen=True)
+class _StartingPoint:
+    """The critics, iterations and cutouts a dream starts from, before its own flags."""
+
+    perceptors: tuple[str, ...]
+    iterations: int
+    cutouts: int
+
+
+def _starting_point(quality: Quality | None) -> _StartingPoint:
+    if quality is not None:
+        preset = QUALITIES[quality]
+        return _StartingPoint(preset.perceptors, preset.iterations, preset.cutouts)
+    return _StartingPoint((load_catalog().defaults.perceptor,), DEFAULT_ITERATIONS, DEFAULT_CUTOUTS)
+
+
 def _dream(arguments: argparse.Namespace, store: ModelStore) -> None:
     width, height = arguments.size
+    start = _starting_point(arguments.quality)
     settings = DreamSettings(
         prompts=parse_prompts(arguments.prompts),
         vqgan=arguments.vqgan,
-        perceptor=arguments.perceptor,
+        perceptors=start.perceptors if arguments.perceptor is None else arguments.perceptor,
         width=width,
         height=height,
-        iterations=arguments.iterations,
+        iterations=start.iterations if arguments.iterations is None else arguments.iterations,
         step_size=arguments.step_size,
-        cutouts=arguments.cutouts,
+        cutouts=start.cutouts if arguments.cutouts is None else arguments.cutouts,
         cut_power=arguments.cut_power,
         seed=arguments.seed,
         init_image=arguments.init_image,

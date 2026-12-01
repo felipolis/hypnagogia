@@ -35,7 +35,7 @@ export interface Current {
 }
 
 const MEMORY_ADVICE =
-  'This dream needs more memory than the graphics card has. A smaller shape, fewer cutouts or a lighter critic (ViT-B/32) may fit.';
+  'This dream needs more memory than the graphics card has. A lower quality, a smaller shape or fewer critics may fit.';
 
 export class Studio {
   engine: EngineState = $state('waking');
@@ -112,7 +112,7 @@ export class Studio {
       this.engine = 'ready';
       this.device = event.device;
       this.guide = event.guide;
-      this.lab ??= defaultLab(event.guide);
+      this.lab ??= defaultLab(event.guide, event.device);
       return;
     }
     const current = this.current;

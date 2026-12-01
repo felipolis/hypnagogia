@@ -19,7 +19,7 @@ def test_plays_videos_in_about_fifteen_seconds(frames: int, fps: float) -> None:
 
 def test_saves_the_video_the_final_image_and_the_recipe(tmp_path: Path) -> None:
     settings = DreamSettings.model_validate(
-        {"prompts": ["a lighthouse"], "vqgan": "v", "perceptor": "p", "seed": 7}
+        {"prompts": ["a lighthouse"], "vqgan": "v", "perceptors": ["p"], "seed": 7}
     )
     with Recorder(tmp_path, WIDTH, HEIGHT, FRAMES) as recorder:
         for iteration in range(FRAMES):

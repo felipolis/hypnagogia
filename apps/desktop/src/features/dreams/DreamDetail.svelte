@@ -19,9 +19,11 @@
 
   let dialog: HTMLDialogElement | undefined = $state();
   const settings = $derived(saved.recipe.settings);
+  const critics = $derived(settings.perceptors.map((id) => modelName(perceptors, id)));
   const rows = $derived([
     ['Painter', modelName(vqgans, settings.vqgan)],
-    ['Critic', modelName(perceptors, settings.perceptor)],
+    // One critic per line: a name like "ViT-B/16" would otherwise break at its hyphen.
+    [critics.length > 1 ? 'Critics' : 'Critic', critics.join('\n')],
     ['Size', `${String(saved.recipe.width)} × ${String(saved.recipe.height)}`],
     ['Iterations', String(settings.iterations)],
     ['Step size', String(settings.stepSize)],
@@ -132,6 +134,7 @@
   dd {
     margin: 0;
     font-variant-numeric: tabular-nums;
+    white-space: pre-line;
   }
 
   .actions {

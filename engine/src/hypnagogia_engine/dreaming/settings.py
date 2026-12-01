@@ -27,6 +27,10 @@ MAX_CUT_POWER = 10.0
 
 Side = Annotated[int, Field(ge=MIN_SIDE, le=MAX_SIDE)]
 
+# Recipes saved before critics could judge together (version 0.1) name a single one.
+SINGLE_PERCEPTOR_FIELD = "perceptor"
+PERCEPTORS_FIELD = "perceptors"
+
 
 class DreamSettings(BaseModel):
     """A dream's recipe: with the same recipe and seed, the same models paint the same image."""
@@ -35,7 +39,8 @@ class DreamSettings(BaseModel):
 
     prompts: tuple[PromptField, ...] = ()
     vqgan: str
-    perceptor: str
+    # The CLIP models that judge the dream together, as Text2Art's better qualities did.
+    perceptors: tuple[str, ...] = Field(min_length=1)
     width: Side = DEFAULT_SIDE
     height: Side = DEFAULT_SIDE
     iterations: Annotated[int, Field(ge=1, le=MAX_ITERATIONS)] = DEFAULT_ITERATIONS
@@ -49,9 +54,30 @@ class DreamSettings(BaseModel):
     # How strongly the dream stays close to the initial image.
     init_weight: Annotated[float, Field(ge=0)] = 0.0
 
+    @model_validator(mode="before")
+    @classmethod
+    def _read_a_single_critic(cls, data: object) -> object:
+        """Read a version 0.1 recipe, whose one critic is its `perceptor`."""
+        if (
+            isinstance(data, dict)
+            and SINGLE_PERCEPTOR_FIELD in data
+            and PERCEPTORS_FIELD not in data
+        ):
+            critic = data[SINGLE_PERCEPTOR_FIELD]
+            rest = {key: value for key, value in data.items() if key != SINGLE_PERCEPTOR_FIELD}
+            return {**rest, PERCEPTORS_FIELD: [critic]}
+        return data
+
     @model_validator(mode="after")
     def _has_a_subject(self) -> Self:
         if not self.prompts and self.init_image is None:
             message = "A dream needs at least one prompt or an initial image."
+            raise ValueError(message)
+        return self
+
+    @model_validator(mode="after")
+    def _judges_once_per_critic(self) -> Self:
+        if len(set(self.perceptors)) != len(self.perceptors):
+            message = "Each CLIP model can judge a dream only once."
             raise ValueError(message)
         return self

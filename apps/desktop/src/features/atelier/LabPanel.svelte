@@ -30,6 +30,22 @@
   const guide = $derived(studio.guide);
   const locked = $derived(studio.dreaming);
 
+  /** Adds or removes a critic, keeping the catalog's order; the last one cannot leave. */
+  function toggleCritic(id: string): void {
+    if (!studio.lab) {
+      return;
+    }
+    const current = studio.lab.perceptors;
+    const judging = current.includes(id)
+      ? current.filter((critic) => critic !== id)
+      : [...current, id];
+    if (judging.length > 0) {
+      studio.lab.perceptors = perceptors
+        .map((model) => model.id)
+        .filter((model) => judging.includes(model));
+    }
+  }
+
   function randomSeed(): void {
     if (studio.lab) {
       studio.lab.seed = studio.lab.seed === null ? Math.floor(Math.random() * SEED_LIMIT) : null;
@@ -61,7 +77,7 @@
 
   function reset(): void {
     if (guide) {
-      studio.lab = defaultLab(guide);
+      studio.lab = defaultLab(guide, studio.device);
     }
   }
 
@@ -88,15 +104,28 @@
         <span class="hint">Which VQGAN paints, and so the texture of the dream.</span>
       </label>
 
-      <label>
-        <span class="name">Critic</span>
-        <select bind:value={lab.perceptor}>
+      <fieldset class="field critics">
+        <legend class="name">Critics</legend>
+        <div class="options">
           {#each perceptors as model (model.id)}
-            <option value={model.id}>{model.name}</option>
+            {@const judging = lab.perceptors.includes(model.id)}
+            <label class="option">
+              <input
+                type="checkbox"
+                checked={judging}
+                disabled={judging && lab.perceptors.length === 1}
+                onchange={() => {
+                  toggleCritic(model.id);
+                }}
+              />
+              {model.name}
+            </label>
           {/each}
-        </select>
-        <span class="hint">Which CLIP judges. The larger ones need much more memory.</span>
-      </label>
+        </div>
+        <span class="hint">
+          Which CLIPs judge, together. Each adds memory, and the larger ones need much more.
+        </span>
+      </fieldset>
 
       <label>
         <span class="name">Iterations</span>
@@ -261,5 +290,29 @@
 
   .weight {
     margin-top: var(--space-2);
+  }
+
+  /* A legend is laid out apart from its fieldset's grid, so it keeps its own spacing. */
+  .critics legend {
+    margin-bottom: var(--space-1);
+    padding: 0;
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  .option input {
+    accent-color: var(--color-amber);
   }
 </style>

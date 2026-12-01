@@ -8,9 +8,11 @@ interface Props {
 }
 
 const { recipe } = Astro.props;
+const critics = recipe.perceptors.map((id) => perceptor(id).name);
 const rows = [
   ['Painter (VQGAN)', vqgan(recipe.vqgan).name],
-  ['Critic (CLIP)', perceptor(recipe.perceptor).name],
+  // One critic per line: a name like "ViT-B/16" would otherwise break at its hyphen.
+  [critics.length > 1 ? 'Critics (CLIP)' : 'Critic (CLIP)', critics.join('\n')],
   ['Size', `${String(recipe.width)} × ${String(recipe.height)}`],
   ['Iterations', String(recipe.iterations)],
   ['Step size', String(recipe.stepSize)],
@@ -44,5 +46,6 @@ const rows = [
   dd {
     margin: 0;
     font-variant-numeric: tabular-nums;
+    white-space: pre-line;
   }
 </style>

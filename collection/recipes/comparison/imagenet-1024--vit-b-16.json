@@ -1,7 +1,7 @@
 {
   "prompts": ["a lighthouse in a sea of clouds"],
   "vqgan": "imagenet-1024",
-  "perceptor": "vit-b-16",
+  "perceptors": ["vit-b-16"],
   "width": 256,
   "height": 256,
   "iterations": 300,

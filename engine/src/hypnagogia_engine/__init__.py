@@ -14,17 +14,21 @@ The same API serves the command line, the Colab notebook and the desktop Atelier
 from hypnagogia_engine.catalog import Catalog, load_catalog
 from hypnagogia_engine.dreaming.dreamer import Dream, Dreamer, DreamStep, best_device
 from hypnagogia_engine.dreaming.prompts import WeightedPrompt, parse_prompts
+from hypnagogia_engine.dreaming.quality import QUALITIES, Quality, QualityPreset
 from hypnagogia_engine.dreaming.settings import DreamSettings
 from hypnagogia_engine.recording import Recorder, Recording
 from hypnagogia_engine.store import ModelStore
 
 __all__ = [
+    "QUALITIES",
     "Catalog",
     "Dream",
     "DreamSettings",
     "DreamStep",
     "Dreamer",
     "ModelStore",
+    "Quality",
+    "QualityPreset",
     "Recorder",
     "Recording",
     "WeightedPrompt",
