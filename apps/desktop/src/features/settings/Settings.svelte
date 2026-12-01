@@ -8,6 +8,7 @@
 
   import * as ipc from '$lib/ipc';
 
+  const WEBSITE = 'https://hypnagogia.felipolis.workers.dev';
   const REPOSITORY = 'https://github.com/felipolis/hypnagogia';
 
   let settings: ipc.Settings | null = $state(null);
@@ -156,6 +157,15 @@
         Katherine Crowson's; VQGAN is by Esser, Rombach and Ommer; CLIP is by OpenAI.
       </p>
       <div class="actions">
+        <button
+          class="button button-quiet"
+          type="button"
+          onclick={() => {
+            ipc.openUrl(WEBSITE).catch(report);
+          }}
+        >
+          The gallery and how it works
+        </button>
         <button
           class="button button-quiet"
           type="button"
