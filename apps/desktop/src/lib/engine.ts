@@ -17,8 +17,13 @@ export interface Bounds {
   default: number;
 }
 
-/** Text2Art's qualities, from quickest to finest. */
-export type Quality = 'sketch' | 'normal' | 'fine';
+/**
+ * Text2Art's qualities, from quickest to finest. The guide's `qualities` cannot carry this
+ * order: engine events reach the interface through serde_json, which sorts an object's keys.
+ */
+export const QUALITIES = ['sketch', 'normal', 'fine'] as const;
+
+export type Quality = (typeof QUALITIES)[number];
 
 /** The critics, iterations and cutouts a quality stands for, and the GPU memory it needs. */
 export interface QualityPreset {
@@ -36,7 +41,6 @@ export interface Guide {
   stepSize: number;
   cutPower: number;
   maxCutPower: number;
-  /** From quickest to finest. */
   qualities: Record<Quality, QualityPreset>;
 }
 

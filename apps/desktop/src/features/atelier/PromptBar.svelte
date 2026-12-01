@@ -6,10 +6,10 @@
 
   import Icon from '$lib/ui/Icon.svelte';
 
-  import type { Quality } from '$lib/engine';
+  import { QUALITIES, type Quality } from '$lib/engine';
   import { gigabytesNeeded } from '$lib/format';
 
-  import { fits, type Format, promptsOf, qualitiesOf, qualityOf, withQuality } from './recipe';
+  import { fits, type Format, promptsOf, qualityOf, withQuality } from './recipe';
   import type { Studio } from './studio.svelte';
 
   interface Props {
@@ -36,7 +36,7 @@
     if (!guide) {
       return [];
     }
-    return qualitiesOf(guide).map((id) => {
+    return QUALITIES.map((id) => {
       const preset = guide.qualities[id];
       const need = fits(preset, studio.device) ? null : gigabytesNeeded(preset.memoryBytes);
       return { id, need };

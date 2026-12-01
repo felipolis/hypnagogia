@@ -7,7 +7,6 @@ import {
   formatOf,
   fromRecipe,
   promptsOf,
-  qualitiesOf,
   qualityOf,
   recipe,
   shape,
@@ -117,7 +116,11 @@ describe('quality', () => {
     ).toBeNull();
   });
 
-  it('offers the qualities from quickest to finest', () => {
-    expect(qualitiesOf(GUIDE)).toEqual(['sketch', 'normal', 'fine']);
+  it('does not take the order of the qualities from the guide, whose keys arrive sorted', () => {
+    const { sketch, normal, fine } = GUIDE.qualities;
+    const sorted: Guide = { ...GUIDE, qualities: { fine, normal, sketch } };
+    expect(startingQuality(sorted, null)).toBe('sketch');
+    expect(startingQuality(sorted, MIDDLE_CARD)).toBe('normal');
+    expect(startingQuality(sorted, card(12))).toBe('fine');
   });
 });

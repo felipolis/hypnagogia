@@ -3,7 +3,14 @@
  * wrote, the shape and quality they picked and, in the lab, every setting of 2021.
  */
 import { defaults } from '$lib/catalog';
-import type { Device, DreamSettings, Guide, Quality, QualityPreset } from '$lib/engine';
+import {
+  type Device,
+  type DreamSettings,
+  type Guide,
+  QUALITIES,
+  type Quality,
+  type QualityPreset,
+} from '$lib/engine';
 
 /** Several prompts are separated like in the 2021 notebooks: `a forest | fog:-0.5`. */
 const PROMPT_SEPARATOR = '|';
@@ -80,16 +87,12 @@ export function defaultLab(guide: Guide, device: Device | null): Lab {
  * too small for any, the quickest.
  */
 export function startingQuality(guide: Guide, device: Device | null): Quality {
-  const qualities = qualitiesOf(guide);
-  const [quickest] = qualities;
-  if (quickest === undefined) {
-    throw new Error('The engine offers no quality.');
-  }
+  const [quickest] = QUALITIES;
   const memory = device?.memoryBytes ?? null;
   if (memory === null) {
     return quickest;
   }
-  return qualities.findLast((quality) => fits(guide.qualities[quality], device)) ?? quickest;
+  return QUALITIES.findLast((quality) => fits(guide.qualities[quality], device)) ?? quickest;
 }
 
 /** Whether the device has the memory a quality needs; unknown memory is taken to fit. */
@@ -115,13 +118,7 @@ export function qualityOf(lab: Lab, guide: Guide): Quality | null {
     preset.cutouts === lab.cutouts &&
     preset.perceptors.length === lab.perceptors.length &&
     preset.perceptors.every((id) => lab.perceptors.includes(id));
-  return qualitiesOf(guide).find((quality) => matches(guide.qualities[quality])) ?? null;
-}
-
-/** The qualities on offer, from quickest to finest, as the engine lists them. */
-export function qualitiesOf(guide: Guide): Quality[] {
-  // The record's keys are exactly its qualities: `Object.keys` only loses that in its type.
-  return Object.keys(guide.qualities) as Quality[];
+  return QUALITIES.find((quality) => matches(guide.qualities[quality])) ?? null;
 }
 
 /** The prompts in what the user wrote, each still in the prompt syntax. */
