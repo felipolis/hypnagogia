@@ -31,7 +31,6 @@
 
   const lab = $derived(studio.lab);
   const guide = $derived(studio.guide);
-  const locked = $derived(studio.dreaming);
 
   /** Adds or removes a critic, keeping the catalog's order; the last one cannot leave. */
   function toggleCritic(id: string): void {
@@ -107,7 +106,7 @@
       </button>
     </header>
 
-    <fieldset disabled={locked}>
+    <fieldset>
       <label>
         <span class="name">Painter</span>
         <select bind:value={lab.vqgan}>
@@ -223,7 +222,7 @@
       </div>
     </fieldset>
 
-    <button class="button button-quiet" type="button" onclick={reset} disabled={locked}>
+    <button class="button button-quiet" type="button" onclick={reset}>
       Back to the starting settings
     </button>
   </aside>

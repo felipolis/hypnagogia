@@ -3,9 +3,11 @@
   iteration, then the finished dream.
 -->
 <script lang="ts">
+  import { faStop } from '@fortawesome/free-solid-svg-icons';
   import { convertFileSrc } from '@tauri-apps/api/core';
 
   import { percent } from '$lib/format';
+  import Icon from '$lib/ui/Icon.svelte';
   import RevealButton from '$lib/ui/RevealButton.svelte';
 
   import type { Studio } from './studio.svelte';
@@ -29,7 +31,20 @@
   );
   const done = $derived(current ? current.iteration / current.iterations : 0);
 
+  /** A dream picked from the queue that is not the engine's turn yet. */
+  const inLine = $derived(current !== null && current.key !== studio.underWay?.key);
+
+  /** Whether the dream on the stage can be let go: it waits or forms, and has its ticket. */
+  const stoppable = $derived(current?.phase === 'waiting' || current?.phase === 'dreaming');
+
+  function stop(): void {
+    if (current) {
+      void studio.cancel(current);
+    }
+  }
+
   const WAKING = 'Waking the painter and the critic…';
+  const IN_LINE = 'Waiting its turn';
   const LETTING_GO = 'Letting it go…';
 
   /**
@@ -43,6 +58,9 @@
     switch (current.phase) {
       case 'requesting':
       case 'waiting':
+        if (inLine) {
+          return IN_LINE;
+        }
         return current.download ? 'Downloading a model' : WAKING;
       case 'dreaming':
         return 'The dream is forming.';
@@ -82,7 +100,9 @@
       <figcaption>
         <span class="prompt selectable">{current.prompt}</span>
         <span class="status">
-          {#if current.phase === 'requesting' || current.phase === 'waiting'}
+          {#if (current.phase === 'requesting' || current.phase === 'waiting') && inLine}
+            {IN_LINE}
+          {:else if current.phase === 'requesting' || current.phase === 'waiting'}
             {current.download
               ? `Downloading a model, ${percent(current.download.doneBytes, current.download.totalBytes)}`
               : WAKING}
@@ -97,6 +117,12 @@
             {/if}
           {:else}
             <span class="failure selectable">{current.failure}</span>
+          {/if}
+          {#if stoppable}
+            <button class="link" type="button" onclick={stop}>
+              <Icon icon={faStop} />
+              {inLine ? 'Take it out of the queue' : 'Stop'}
+            </button>
           {/if}
         </span>
         {#if current.phase === 'dreaming'}
@@ -234,6 +260,17 @@
 
   .failure {
     color: var(--color-amber);
+  }
+
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-amber);
+    cursor: pointer;
   }
 
   .progress {

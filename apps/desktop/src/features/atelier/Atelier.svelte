@@ -1,10 +1,11 @@
 <!--
-  The atelier: the dream forming on the stage, the prompt below it, and the lab beside it
-  when it is open.
+  The atelier: the dream forming on the stage, this session's dreams and their queue below
+  it, the prompt under them, and the lab beside it when it is open.
 -->
 <script lang="ts">
   import LabPanel from './LabPanel.svelte';
   import PromptBar from './PromptBar.svelte';
+  import Queue from './Queue.svelte';
   import Stage from './Stage.svelte';
   import type { Studio } from './studio.svelte';
 
@@ -18,6 +19,7 @@
 <div class="atelier" class:with-lab={studio.labOpen}>
   <div class="work">
     <Stage {studio} />
+    <Queue {studio} />
     <PromptBar {studio} />
   </div>
   {#if studio.labOpen}
@@ -38,7 +40,7 @@
 
   .work {
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
     min-height: 0;
   }
 </style>

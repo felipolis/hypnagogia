@@ -97,7 +97,7 @@ pnpm --filter @hypnagogia/site build    # into apps/site/dist
 
 `apps/desktop/` is the desktop Atelier, a [Tauri](https://tauri.app) app with a Svelte interface, for Windows, macOS and Linux. Its installer stays small: on the first run it downloads [uv](https://docs.astral.sh/uv/) (checked against a pinned SHA-256), and uv installs Python and the engine with exactly the versions of `engine/uv.lock` into the user's local data folder (`Hypnagogia`, the same folder the engine's command line uses, so models are shared).
 
-A dream needs only a prompt, a shape and one of Text2Art's qualities. The lab opens every other setting, including which critics judge together; changing one by hand leaves the qualities behind.
+A dream needs only a prompt, a shape and one of Text2Art's qualities. The lab opens every other setting, including which critics judge together; changing one by hand leaves the qualities behind. Dream can be pressed again while a dream forms: the new one waits its turn in a queue under the stage, where any dream of the session can be looked at again and a waiting one taken out.
 
 The app then runs `hypnagogia serve` in the background. The engine reads dream requests as JSON lines on its standard input and answers with events on its standard output: each iteration with a preview, a download's progress, the finished files, or why it failed (`engine/src/hypnagogia_engine/service/messages.py` defines them). A failure ends only that dream, never the engine, and a dream that fails or is cancelled leaves no files behind. Dreams are saved, one folder each with its video and recipe, in the user's Pictures folder unless they pick another.
 

@@ -2,7 +2,7 @@
   The prompt, the way people typed them into Text2Art: a few words, a shape, a quality, and Dream.
 -->
 <script lang="ts">
-  import { faFlask, faStop } from '@fortawesome/free-solid-svg-icons';
+  import { faFlask } from '@fortawesome/free-solid-svg-icons';
 
   import Icon from '$lib/ui/Icon.svelte';
 
@@ -59,9 +59,8 @@
     void studio.dream();
   }
 
-  function cancel(): void {
-    void studio.cancel();
-  }
+  /** While a dream is under way, Dream asks for the next one. */
+  const underWay = $derived(studio.underWay);
 </script>
 
 <div class="dock">
@@ -75,10 +74,9 @@
       spellcheck="false"
       placeholder="a lighthouse in a sea of clouds"
       bind:value={studio.text}
-      disabled={studio.dreaming}
     />
 
-    <fieldset class="choices" disabled={studio.dreaming}>
+    <fieldset class="choices">
       <legend class="visually-hidden">Shape</legend>
       {#each FORMATS as format (format.id)}
         <label class:chosen={studio.format === format.id}>
@@ -88,7 +86,7 @@
       {/each}
     </fieldset>
 
-    <fieldset class="choices" disabled={studio.dreaming}>
+    <fieldset class="choices">
       <legend class="visually-hidden">Quality</legend>
       {#each qualities as option (option.id)}
         <label
@@ -123,25 +121,15 @@
       <Icon icon={faFlask} /> Lab
     </button>
 
-    {#if studio.dreaming}
-      <button
-        class="button button-quiet"
-        type="button"
-        onclick={cancel}
-        disabled={studio.current?.phase === 'requesting' || studio.current?.phase === 'cancelling'}
-      >
-        <Icon icon={faStop} /> Stop
-      </button>
-    {:else}
-      <button
-        class="button button-action"
-        type="submit"
-        disabled={!studio.canDream}
-        aria-describedby={labProblem === null ? undefined : 'lab-problem'}
-      >
-        Dream
-      </button>
-    {/if}
+    <!-- While a dream is under way, another waits its turn behind it. -->
+    <button
+      class="button button-action"
+      type="submit"
+      disabled={!studio.canDream}
+      aria-describedby={labProblem === null ? undefined : 'lab-problem'}
+    >
+      {underWay ? 'Dream next' : 'Dream'}
+    </button>
   </form>
   <!-- Always there, so screen readers hear a problem as it appears. -->
   <p id="lab-problem" class="problem" role="status">{labProblem ?? ''}</p>

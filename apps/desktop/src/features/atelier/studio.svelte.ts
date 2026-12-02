@@ -1,47 +1,28 @@
 /**
- * The atelier's state: the engine, the dream under way, and what the user has
- * chosen so far. One instance lives as long as the window, so switching to
- * another view and back keeps the prompt, the lab and the dream.
+ * The atelier's state: the engine, the dreams of this session and their queue, and what the
+ * user has chosen so far. One instance lives as long as the window, so switching to another
+ * view and back keeps the prompt, the lab and the dreams.
+ *
+ * Dream can be pressed while a dream is under way: the new one waits its turn in the engine,
+ * which dreams one at a time, and the prompt and the lab are free for the next.
  */
-import type { Device, EngineEvent, Guide } from '$lib/engine';
+import type { Device, DreamSettings, EngineEvent, Guide } from '$lib/engine';
 import * as ipc from '$lib/ipc';
 
 import { defaultLab, type Format, type Lab, promptsOf, type Recipe, recipe, shape } from './recipe';
+import {
+  type Dream,
+  type DreamEvent,
+  failed,
+  follow,
+  idOf,
+  isPending,
+  onStage,
+  underWay,
+  waiting,
+} from './session';
 
 export type EngineState = 'waking' | 'ready' | 'stopped';
-
-export interface Download {
-  doneBytes: number;
-  totalBytes: number;
-}
-
-/** What the engine says about one dream. */
-type DreamEvent = Exclude<EngineEvent, { type: 'ready' }>;
-
-/** The dream the atelier is showing: being asked for, under way, just finished, or just failed. */
-export interface Current {
-  /**
-   * The id the dream's events carry and the folder it is saved in. Null while the dream is
-   * being asked for: the engine hears of it before the Atelier answers with its ticket.
-   */
-  ticket: ipc.Ticket | null;
-  prompt: string;
-  phase: 'requesting' | 'waiting' | 'dreaming' | 'cancelling' | 'done' | 'failed';
-  download: Download | null;
-  iteration: number;
-  iterations: number;
-  width: number;
-  height: number;
-  seed: number | null;
-  /** The latest step's image, as a data URL. */
-  preview: string | null;
-  /** The finished dream's image. */
-  image: string | null;
-  failure: string | null;
-}
-
-const MEMORY_ADVICE =
-  'This dream needs more memory than the graphics card has. A lower quality, a smaller shape or fewer critics may fit.';
 
 export class Studio {
   engine: EngineState = $state('waking');
@@ -53,20 +34,37 @@ export class Studio {
   format: Format = $state('widescreen');
   lab: Lab | null = $state(null);
   labOpen = $state(false);
-  current: Current | null = $state(null);
+  /** Every dream asked for since the window opened, oldest first; cancelled ones leave. */
+  dreams: Dream[] = $state([]);
+  /** The dream the user chose to look at, by key; null to follow the one being dreamed. */
+  picked: number | null = $state(null);
   /** How many dreams were finished since the window opened: a list of them reloads as it grows. */
   finished = $state(0);
+  /** The key the next dream asked for takes. */
+  #nextKey = 0;
   /** Events that arrived while the dream they may be about was still being asked for. */
   #early: DreamEvent[] = [];
+  /** The requests sent so far, one after another, so their tickets come back in order. */
+  #requests: Promise<void> = Promise.resolve();
 
+  /** The dream on the stage. */
+  get current(): Dream | null {
+    return onStage(this.dreams, this.picked);
+  }
+
+  /** The dream the engine is serving, or will serve next. */
+  get underWay(): Dream | null {
+    return underWay(this.dreams);
+  }
+
+  /** The dreams waiting their turn behind it. */
+  get waiting(): Dream[] {
+    return waiting(this.dreams);
+  }
+
+  /** Whether any dream is being asked for, waits, or is being dreamed. */
   get dreaming(): boolean {
-    const phase = this.current?.phase;
-    return (
-      phase === 'requesting' ||
-      phase === 'waiting' ||
-      phase === 'dreaming' ||
-      phase === 'cancelling'
-    );
+    return this.dreams.some(isPending);
   }
 
   /** The recipe the atelier is set to, or why the lab cannot make one; null before the engine is. */
@@ -77,14 +75,9 @@ export class Studio {
     return recipe(this.text, shape(this.format, this.guide), this.lab, this.guide);
   }
 
-  /** Whether a dream can be asked for: the engine is free, a prompt is written, the lab holds. */
+  /** Whether a dream can be asked for: the engine is ready, a prompt is written, the lab holds. */
   get canDream(): boolean {
-    return (
-      this.engine === 'ready' &&
-      !this.dreaming &&
-      promptsOf(this.text).length > 0 &&
-      this.request?.ok === true
-    );
+    return this.engine === 'ready' && promptsOf(this.text).length > 0 && this.request?.ok === true;
   }
 
   /** Starts the engine and follows what it says; returns a function that stops listening. */
@@ -96,9 +89,7 @@ export class Studio {
     try {
       stopStopped = await ipc.onEngineStopped(() => {
         this.engine = 'stopped';
-        if (this.dreaming) {
-          this.#fail('The engine stopped.');
-        }
+        this.#failPending('The engine stopped.');
       });
     } catch (error: unknown) {
       stopEvents();
@@ -123,63 +114,91 @@ export class Studio {
     }
   }
 
-  /** Asks the engine for the dream the atelier is set to; a failure shows on the stage. */
-  async dream(): Promise<void> {
+  /**
+   * Asks the engine for the dream the atelier is set to, behind any it is already dreaming. It
+   * never rejects: a failure shows on the dream itself.
+   */
+  dream(): Promise<void> {
     const request = this.request;
     if (!this.canDream || request?.ok !== true) {
-      return;
+      return this.#requests;
     }
     const { settings } = request;
     const prompt = this.text.trim();
-    // Shown, and counted as dreaming, at once: a second Dream must not ask for another.
-    this.current = {
-      ticket: null,
-      prompt,
-      phase: 'requesting',
-      download: null,
-      iteration: 0,
-      iterations: settings.iterations,
-      width: settings.width,
-      height: settings.height,
-      seed: settings.seed,
-      preview: null,
-      image: null,
-      failure: null,
-    };
+    const key = this.#nextKey;
+    this.#nextKey += 1;
+    // Listed at once, and asked for only once the request before it has its ticket.
+    this.dreams = [
+      ...this.dreams,
+      {
+        key,
+        ticket: null,
+        prompt,
+        phase: 'requesting',
+        download: null,
+        iteration: 0,
+        iterations: settings.iterations,
+        width: settings.width,
+        height: settings.height,
+        seed: settings.seed,
+        preview: null,
+        image: null,
+        failure: null,
+      },
+    ];
+    this.#requests = this.#requests.then(() => this.#ask(key, prompt, settings));
+    return this.#requests;
+  }
+
+  /** Shows `dream` on the stage until another is picked; null follows the one being dreamed. */
+  pick(dream: Dream | null): void {
+    this.picked = dream?.key ?? null;
+  }
+
+  /**
+   * Asks the engine to let a dream go, whether it waits or is being dreamed. It never rejects:
+   * the engine only fails to hear it when it is no longer running, which ends the dream.
+   */
+  async cancel(dream: Dream): Promise<void> {
+    const id = idOf(dream);
+    if (id === null || (dream.phase !== 'waiting' && dream.phase !== 'dreaming')) {
+      return;
+    }
+    this.#update(dream.key, (pending) => ({ ...pending, phase: 'cancelling' }));
+    try {
+      await ipc.cancelDream(id);
+      // One that was only waiting never starts, and the engine says so only when its turn
+      // comes: it leaves the queue now. (A dream it starts anyway is let go at once.)
+      if (dream.phase === 'waiting' && dream.key !== this.underWay?.key) {
+        this.dreams = this.dreams.filter((left) => left.key !== dream.key);
+      }
+    } catch (error: unknown) {
+      this.#update(dream.key, (pending) =>
+        failed(pending, `Could not stop the dream: ${String(error)}`),
+      );
+    }
+  }
+
+  async #ask(key: number, prompt: string, settings: DreamSettings): Promise<void> {
     let ticket: ipc.Ticket;
     try {
       ticket = await ipc.dream(prompt, settings);
     } catch (error: unknown) {
       this.#early = [];
-      this.#fail(`Could not ask the engine for the dream: ${String(error)}`);
+      this.#update(key, (dream) =>
+        failed(dream, `Could not ask the engine for the dream: ${String(error)}`),
+      );
       return;
     }
     const early = this.#early;
     this.#early = [];
     // The engine may have stopped while the dream was being asked for.
-    if (this.current.phase !== 'requesting') {
+    if (this.dreams.find((dream) => dream.key === key)?.phase !== 'requesting') {
       return;
     }
-    this.current = { ...this.current, ticket, phase: 'waiting' };
+    this.#update(key, (dream) => ({ ...dream, ticket, phase: 'waiting' }));
     for (const event of early) {
       this.#follow(event);
-    }
-  }
-
-  /**
-   * Asks the engine to stop the dream. The engine only fails to hear it when it is no longer
-   * running, so that ends the dream on the stage.
-   */
-  async cancel(): Promise<void> {
-    const current = this.current;
-    if (!current?.ticket || (current.phase !== 'waiting' && current.phase !== 'dreaming')) {
-      return;
-    }
-    this.current = { ...current, phase: 'cancelling' };
-    try {
-      await ipc.cancelDream(current.ticket.id);
-    } catch (error: unknown) {
-      this.#fail(`Could not stop the dream: ${String(error)}`);
     }
   }
 
@@ -192,7 +211,7 @@ export class Studio {
       this.lab ??= defaultLab(event.guide, event.device);
       return;
     }
-    if (this.current?.phase === 'requesting') {
+    if (this.dreams.some((dream) => dream.phase === 'requesting')) {
       this.#early.push(event);
       return;
     }
@@ -200,48 +219,19 @@ export class Studio {
   }
 
   #follow(event: DreamEvent): void {
-    const current = this.current;
-    if (current?.ticket?.id !== event.id) {
-      return;
-    }
-    switch (event.type) {
-      case 'download':
-        this.current = {
-          ...current,
-          download: { doneBytes: event.doneBytes, totalBytes: event.totalBytes },
-        };
-        break;
-      case 'started':
-        this.current = {
-          ...current,
-          phase: current.phase === 'cancelling' ? 'cancelling' : 'dreaming',
-          download: null,
-          iterations: event.iterations,
-          width: event.width,
-          height: event.height,
-          seed: event.seed,
-        };
-        break;
-      case 'step':
-        this.current = { ...current, iteration: event.iteration + 1, preview: event.preview };
-        break;
-      case 'done':
-        this.current = { ...current, phase: 'done', image: event.image };
-        this.finished += 1;
-        break;
-      case 'cancelled':
-        this.current = null;
-        break;
-      case 'failed':
-        this.#fail(event.reason === 'memory' ? MEMORY_ADVICE : event.message);
-        break;
+    const before = this.dreams;
+    this.dreams = follow(before, event);
+    if (event.type === 'done' && before.some((dream) => idOf(dream) === event.id)) {
+      this.finished += 1;
     }
   }
 
-  /** Ends the dream on the stage, saying what went wrong. */
-  #fail(failure: string): void {
-    if (this.current) {
-      this.current = { ...this.current, phase: 'failed', failure };
-    }
+  /** Ends every dream that has not ended, saying why. */
+  #failPending(failure: string): void {
+    this.dreams = this.dreams.map((dream) => (isPending(dream) ? failed(dream, failure) : dream));
+  }
+
+  #update(key: number, change: (dream: Dream) => Dream): void {
+    this.dreams = this.dreams.map((dream) => (dream.key === key ? change(dream) : dream));
   }
 }
