@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.1](https://github.com/felipolis/hypnagogia/compare/v0.4.0...v0.4.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **desktop:** keep the Atelier's logs from growing forever ([4f8657d](https://github.com/felipolis/hypnagogia/commit/4f8657df13d0685bc8934fcb351b247d81606a0a))
+* **engine:** read a colon followed by words as part of the prompt ([e9e77c0](https://github.com/felipolis/hypnagogia/commit/e9e77c08c1cd6189473b273c3e7520cf453c53ed))
+
 ## [0.4.0](https://github.com/felipolis/hypnagogia/compare/v0.3.0...v0.4.0) (2026-12-02)
 
 
