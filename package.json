@@ -1,6 +1,6 @@
 {
   "name": "hypnagogia",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": true,
   "description": "A gallery and a desktop atelier for the dreamlike images of VQGAN+CLIP.",
   "license": "MIT",
