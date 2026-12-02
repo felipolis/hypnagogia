@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/felipolis/hypnagogia/compare/v0.2.2...v0.3.0) (2026-12-02)
+
+
+### Features
+
+* **notebook:** follow the desktop Atelier's steps in the Colab atelier ([4fc9683](https://github.com/felipolis/hypnagogia/commit/4fc96837e922877fbffc999d95f2709816b4f714))
+
 ## [0.2.2](https://github.com/felipolis/hypnagogia/compare/v0.2.1...v0.2.2) (2026-12-01)
 
 
