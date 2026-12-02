@@ -7,6 +7,7 @@ import icon from '$brand/icon.png';
 
 import { FEATURED, getWorks } from '../collection/featured';
 import type { Work } from '../collection/gallery';
+import { previewOf } from '../collection/preview';
 import Haze from '../components/Haze.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
@@ -32,7 +33,8 @@ const favicon = await getImage({ src: icon, width: FAVICON_SIZE, format: 'png' }
 const touchIcon = await getImage({ src: icon, width: TOUCH_ICON_SIZE, format: 'png' });
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const fullTitle = title ? `${title} · ${NAME}` : `${NAME} · ${TAGLINE}`;
-const [preview] = haze;
+const [previewed] = haze;
+const preview = previewed && { work: previewed, image: await previewOf(previewed) };
 ---
 
 <!doctype html>
@@ -51,10 +53,10 @@ const [preview] = haze;
     <meta property="og:description" content={description} />
     {preview && (
       <>
-        <meta property="og:image" content={new URL(preview.image, Astro.site).href} />
-        <meta property="og:image:width" content={String(preview.recipe.width)} />
-        <meta property="og:image:height" content={String(preview.recipe.height)} />
-        <meta property="og:image:alt" content={preview.title} />
+        <meta property="og:image" content={new URL(preview.image.url, Astro.site).href} />
+        <meta property="og:image:width" content={String(preview.image.width)} />
+        <meta property="og:image:height" content={String(preview.image.height)} />
+        <meta property="og:image:alt" content={preview.work.title} />
       </>
     )}
     <meta name="twitter:card" content={preview ? 'summary_large_image' : 'summary'} />
