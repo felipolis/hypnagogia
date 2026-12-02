@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/felipolis/hypnagogia/compare/v0.4.1...v0.5.0) (2026-12-02)
+
+
+### Features
+
+* **desktop:** queue dreams while one is forming ([bfd30d4](https://github.com/felipolis/hypnagogia/commit/bfd30d4f5471d914d5e21ddbfe669774dfc2d3d2))
+
 ## [0.4.1](https://github.com/felipolis/hypnagogia/compare/v0.4.0...v0.4.1) (2026-12-02)
 
 
