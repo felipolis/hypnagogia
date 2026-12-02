@@ -8,7 +8,7 @@
 //! loads again (a reload of the window) can be told the engine is ready.
 //! The engine's own log goes to a file.
 
-use std::fs::{File, OpenOptions};
+use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 use std::process::{Child, ChildStdin, Stdio};
@@ -22,6 +22,7 @@ use tauri::{AppHandle, Emitter};
 use crate::error::{Context, Error, Result};
 use crate::events;
 use crate::locations::Locations;
+use crate::logging;
 use crate::process;
 
 const LOG_FILE: &str = "engine.log";
@@ -77,14 +78,7 @@ impl Engine {
             }
             return Ok(());
         }
-        let logs = locations.logs();
-        std::fs::create_dir_all(&logs).context("create", &logs)?;
-        let log_file = logs.join(LOG_FILE);
-        let log = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&log_file)
-            .context("open", &log_file)?;
+        let log = logging::open(locations, LOG_FILE)?;
 
         let program = locations.engine();
         let mut child = process::helper(&program)

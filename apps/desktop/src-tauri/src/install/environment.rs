@@ -1,7 +1,7 @@
 //! The engine's Python environment: the engine's project, bundled with the
 //! Atelier, installed by uv with exactly the versions of its `uv.lock`.
 
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::Path;
 use std::process::Stdio;
@@ -14,6 +14,7 @@ use tauri::{AppHandle, Manager};
 use super::{Installer, uv};
 use crate::error::{Context, Error, Result};
 use crate::locations::Locations;
+use crate::logging;
 use crate::process;
 
 /// Where the bundle keeps the engine's project (see `bundle.resources`).
@@ -36,15 +37,7 @@ pub(crate) fn install(
     }
     copy_folder(&bundled, &project)?;
 
-    let logs = locations.logs();
-    fs::create_dir_all(&logs).context("create", &logs)?;
-    let log_file = logs.join(LOG_FILE);
-    let log = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&log_file)
-        .context("open", &log_file)?;
-    let log = Arc::new(Mutex::new(log));
+    let log = Arc::new(Mutex::new(logging::open(locations, LOG_FILE)?));
 
     let uv = uv::binary(locations);
     let mut child = process::helper(&uv)
