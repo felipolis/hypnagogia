@@ -32,18 +32,22 @@
     fine: 'Fine',
   };
 
-  /** Each quality on offer, with the memory it needs when this graphics card lacks it. */
-  const qualities = $derived.by(() => {
-    const guide = studio.guide;
-    if (!guide) {
-      return [];
-    }
-    return QUALITIES.map((id) => {
-      const preset = guide.qualities[id];
-      const need = fits(preset, studio.device) ? null : gigabytesNeeded(preset.memoryBytes);
+  /**
+   * Each quality on offer, with the memory it needs when this graphics card lacks it. The names
+   * show at once; what each stands for comes with the engine's guide as it wakes.
+   */
+  const qualities = $derived(
+    QUALITIES.map((id) => {
+      const preset = studio.guide?.qualities[id];
+      const need =
+        preset === undefined || fits(preset, studio.device)
+          ? null
+          : gigabytesNeeded(preset.memoryBytes);
       return { id, need };
-    });
-  });
+    }),
+  );
+  /** The qualities and the lab wait for the engine's guide, which says what they can hold. */
+  const waitingForGuide = $derived(studio.guide === null);
   const quality = $derived(studio.guide && studio.lab ? qualityOf(studio.lab, studio.guide) : null);
 
   function chooseQuality(chosen: Quality): void {
@@ -115,7 +119,7 @@
       {/each}
     </fieldset>
 
-    <fieldset class="choices">
+    <fieldset class="choices" disabled={waitingForGuide}>
       <legend class="visually-hidden">Quality</legend>
       {#each qualities as option (option.id)}
         <label
@@ -146,6 +150,7 @@
       class="lab"
       type="button"
       aria-pressed={studio.labOpen}
+      disabled={waitingForGuide}
       onclick={() => (studio.labOpen = !studio.labOpen)}
     >
       <Icon icon={faFlask} /> Lab
@@ -246,9 +251,15 @@
     pointer-events: none;
   }
 
-  .choices label:hover,
-  .lab:hover {
+  .choices:not(:disabled) label:hover,
+  .lab:enabled:hover {
     color: var(--color-text);
+  }
+
+  .choices:disabled label,
+  .lab:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
   }
 
   .choices label.chosen,
