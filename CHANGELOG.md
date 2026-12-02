@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/felipolis/hypnagogia/compare/v0.6.0...v0.6.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **desktop:** show the qualities at once, and keep Lab closed until the engine wakes ([a1be668](https://github.com/felipolis/hypnagogia/commit/a1be668c26b51464064f6df4b5115abb60e8c371))
+
 ## [0.6.0](https://github.com/felipolis/hypnagogia/compare/v0.5.0...v0.6.0) (2026-12-02)
 
 
