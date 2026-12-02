@@ -41,8 +41,8 @@ def test_notebooks_are_saved_without_outputs(notebook: Path) -> None:
 def test_the_atelier_offers_exactly_the_catalog_models_and_qualities() -> None:
     atelier = ENGINE / "notebooks" / "atelier.ipynb"
     catalog = load_catalog()
-    assert _choices(atelier, "vqgan") == {entry.id for entry in catalog.vqgans}
-    assert _choices(atelier, "quality") == {*Quality, "custom"}
+    assert _choices(atelier, "painter") == {entry.id for entry in catalog.vqgans}
+    assert _choices(atelier, "quality") == set(Quality)
     # One checkbox per critic, named after its id, and the code reads each back by its id.
     for entry in catalog.perceptors:
         field = entry.id.replace("-", "_")
