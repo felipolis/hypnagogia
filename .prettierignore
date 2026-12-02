@@ -1,10 +1,6 @@
-# Generated or owned by other tools
+# Prettier also skips everything in .gitignore.
+# Written by pnpm.
 pnpm-lock.yaml
-/target/
-apps/desktop/src-tauri/gen/
-dist/
-.astro/
-.wrangler/
 # The engine is Python, formatted by Ruff.
 engine/
 *.md

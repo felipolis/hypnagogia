@@ -35,7 +35,8 @@ not optional:
 ## Architecture rules
 
 - **`engine/`** is the dream engine, a Python package. It knows nothing about the website or
-  the desktop app; they use it through its command line (and later its service mode).
+  the desktop app; they use it through its command line and its service mode (`hypnagogia
+  serve`).
 - **`engine/src/hypnagogia_engine/vqgan/`** ports only the parts of taming-transformers that
   dreaming needs. Its modules keep the original attribute names, so published checkpoints load
   with `strict=True`; never rename them.
@@ -84,13 +85,19 @@ guessing.
 
 ## Before you finish
 
-Run every check and make sure it passes with zero warnings:
+Run every check CI runs, from the repository root, and make sure it passes with zero warnings:
 
 ```sh
 pnpm format:check && pnpm lint && pnpm check && pnpm test
+pnpm --recursive run build
 
 cd engine
 uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest
+cd ..
+
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- --deny warnings
+cargo test --workspace --locked
 ```
 
 Then update [README.md](README.md) when behavior, setup or commands change, and report

@@ -37,11 +37,11 @@ uv run hypnagogia models
 uv run hypnagogia dream "a lighthouse in a sea of clouds | fog:-0.5" --seed 7 --out dreams/lighthouse
 ```
 
-A dream is saved as `dream.png`, `dream.mp4` and `recipe.json`, the settings that made it. Models are downloaded on first use, checked against pinned SHA-256 checksums, and kept in your user data folder (`--models` changes where).
+A dream is saved as `dream.png`, `dream.mp4` and `recipe.json`, the settings that made it (a dream stopped early records the iterations it reached). Models are downloaded on first use and kept in your user data folder (`--models` changes where). The VQGAN checkpoints are checked against pinned SHA-256 checksums; the CLIPs come through OpenCLIP from the Hugging Face Hub, which does not pin them.
 
 With the default models, a laptop RTX 5060 (8 GB) dreams 400x400 at about 1.8 iterations per second, so the default 300 iterations take about three minutes, and needs 6.3 GB of GPU memory. Memory grows with the size: 256x256 needs 4.2 GB.
 
-Prompts follow the 2021 notebooks' syntax: separate them with `|`, and end one with `:weight` (negative to steer away from it) and `:stop`. Every other setting has a flag; `uv run hypnagogia dream --help` lists them.
+A dream needs at least one prompt. Prompts follow the 2021 notebooks' syntax: separate them with `|`, and end one with `:weight` (negative to steer away from it) and `:stop`. Every other setting has a flag; `uv run hypnagogia dream --help` lists them.
 
 Several CLIPs can judge a dream together, as in `clipit`, the library Text2Art dreamed with: `--perceptor vit-b-32 vit-b-16`. Text2Art's three qualities are shortcuts to them, and any flag given after them still wins:
 
@@ -51,7 +51,7 @@ Several CLIPs can judge a dream together, as in `clipit`, the library Text2Art d
 | `normal` | ViT-B/32 + ViT-B/16 | 350 | 40 | 8.2 GB |
 | `fine` | RN50 + ViT-B/32 + ViT-B/16 | 500 | 40 | 10.3 GB |
 
-Text2Art called them draft, normal and better. The memory is the peak PyTorch reserved on a Colab T4 at 400x400, the largest shape the Atelier offers; 512x288 needs about 0.35 GB less. So an 8 GB card dreams `sketch`, a 10 GB card `normal`, and `fine` needs 12 GB. The desktop Atelier starts at the finest quality the graphics card has the memory for, the Colab notebook at `normal`; without `--quality`, the command line dreams with the 2021 notebooks' defaults (ViT-B/32, 300 iterations, 64 cutouts).
+Text2Art called them draft, normal and better. The memory is the peak PyTorch reserved on a Colab T4 at 400x400, the largest shape the Atelier offers; 512x288 needs about 0.35 GB less. So an 8 GB card dreams `sketch`, a 10 GB card `normal`, and `fine` needs 12 GB. The desktop Atelier starts at the finest quality the graphics card has the memory for, the Colab notebook at `fine`; without `--quality`, the command line dreams with the 2021 notebooks' defaults (ViT-B/32, 300 iterations, 64 cutouts).
 
 ### The models
 
@@ -78,7 +78,7 @@ The list lives in [`engine/src/hypnagogia_engine/catalog.json`](engine/src/hypna
 
 ### In Colab
 
-[`engine/notebooks/atelier.ipynb`](https://colab.research.google.com/github/felipolis/hypnagogia/blob/main/engine/notebooks/atelier.ipynb) installs the engine from this repository and dreams on Colab's GPU, showing the image as it forms, with the same models and settings as everywhere else. Its steps follow the desktop Atelier: describe the dream (prompt, shape and quality), open the lab for the painter, the critics and every 2021 setting, dream, and load a kept `recipe.json` to dream it again, seed and all. The large CLIPs need more than 8 GB of GPU memory; Colab's paid GPUs, such as the A100, have plenty, though `rn50x64` with 64 cutouts needs the 80 GB A100.
+[`engine/notebooks/atelier.ipynb`](https://colab.research.google.com/github/felipolis/hypnagogia/blob/main/engine/notebooks/atelier.ipynb) installs the engine from this repository and dreams on Colab's GPU, showing the image as it forms, with the same models and settings as everywhere else. Its steps follow the desktop Atelier: describe the dream (prompt, shape and quality), open the lab for the painter, the critics and every 2021 setting, dream, and load a kept `recipe.json` to dream it again, seed and all (a recipe at a size the atelier does not offer, such as the collection's 256x256 works, is dreamed at the nearest of its three shapes). The large CLIPs need more than 8 GB of GPU memory; Colab's paid GPUs, such as the A100, have plenty, though `rn50x64` with 64 cutouts needs the 80 GB A100.
 
 ## The website
 
@@ -99,7 +99,9 @@ pnpm --filter @hypnagogia/site build    # into apps/site/dist
 
 A dream needs only a prompt, a shape and one of Text2Art's qualities. The lab opens every other setting, including which critics judge together; changing one by hand leaves the qualities behind.
 
-The app then runs `hypnagogia serve` in the background. The engine reads dream requests as JSON lines on its standard input and answers with events on its standard output: each iteration with a preview, a download's progress, the finished files, or why it failed (`engine/src/hypnagogia_engine/service/messages.py` defines them). Dreams are saved, one folder each with its video and recipe, in the user's Pictures folder unless they pick another.
+The app then runs `hypnagogia serve` in the background. The engine reads dream requests as JSON lines on its standard input and answers with events on its standard output: each iteration with a preview, a download's progress, the finished files, or why it failed (`engine/src/hypnagogia_engine/service/messages.py` defines them). A failure ends only that dream, never the engine, and a dream that fails or is cancelled leaves no files behind. Only the VQGAN downloads report their progress; the CLIPs download silently. Dreams are saved, one folder each with its video and recipe, in the user's Pictures folder unless they pick another.
+
+The Atelier keeps its logs (`atelier.log`, `engine.log` and `install.log`) in the `logs` folder of its data folder; Settings → "Show the logs" opens it. A settings file it cannot read never stops it: it starts with the default settings and Settings offers to reset them. uv is kept in a folder per pinned release, so an Atelier that pins a newer uv installs it on its next run.
 
 ```sh
 pnpm --filter @hypnagogia/desktop tauri dev
@@ -114,32 +116,39 @@ cd engine
 uv run hypnagogia batch ../collection/recipes --out ../collection/.masters
 cd ..
 node tools/collection/publish.ts      # needs ffmpeg
+node tools/collection/publish.ts --force   # every work again, after changing an encoding setting
 ```
 
 `batch` skips the dreams already made, so it can stop and resume. `engine/notebooks/collection.ipynb` does the same on a large Colab GPU and keeps the masters in Google Drive. `publish.ts` turns the full-quality masters, which stay out of git, into the small H.264 videos and WebP images in `collection/media/` that the website serves.
 
 ## Development
 
-Requirements: [Node.js](https://nodejs.org) 22.23 or newer, [pnpm](https://pnpm.io) 12, [uv](https://docs.astral.sh/uv/) and [Rust](https://rustup.rs) (the version in `rust-toolchain.toml`), with [the system libraries Tauri needs](https://tauri.app/start/prerequisites/).
+Requirements: [Node.js](https://nodejs.org) 22.23.4 or newer, [pnpm](https://pnpm.io) 12, [uv](https://docs.astral.sh/uv/) and [Rust](https://rustup.rs) (the version in `rust-toolchain.toml`), with [the system libraries Tauri needs](https://tauri.app/start/prerequisites/).
 
 Checks, as CI runs them:
 
 ```sh
-pnpm install
+pnpm install --frozen-lockfile
 pnpm format:check && pnpm lint && pnpm check && pnpm test
+pnpm --recursive run build
 
 cd engine
+uv sync --locked
 uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest
 cd ..
 
-cargo fmt --all --check && cargo clippy --workspace --all-targets -- --deny warnings && cargo test --workspace
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- --deny warnings
+cargo test --workspace --locked
 ```
 
 ### Commits and releases
 
-Commits follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`…). On every push to `main`, release-please keeps a release pull request with the next version and its changelog; merging it builds the Atelier's installers, writes a "Which file do I download?" guide into the release notes and publishes it. The website deploys to Cloudflare Workers whenever it changes on `main`.
+Commits follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`…). On every push to `main`, release-please keeps a release pull request with the next version and its changelog; merging it runs every check above on the release, then builds the Atelier's installers, writes a "Which file do I download?" guide into the release notes and publishes it. Commits that only change what the Atelier does not ship (the website, the collection and its tools, the Colab notebooks, the engine's tests, `packages/releases`, `docs/` and this README) make no release, so installed copies are only offered real updates. The website deploys to Cloudflare Workers whenever it changes on `main`.
 
-Repository secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for the website; `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` for signed updates of the Atelier.
+The workflows pin every action by its commit; Dependabot proposes the updates.
+
+Repository secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for the website; `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` for signed updates of the Atelier. Repository variable: `SITE_URL`, the website's address, which the download guide links to (left unset, the guide leaves the website out).
 
 ## Project structure
 
@@ -149,7 +158,7 @@ engine/                 The dream engine (Python)
     vqgan/              VQGAN's encoder, decoder and codebooks, and loading the published checkpoints
     dreaming/           Prompts, cutouts and the optimization loop
     service/            The engine as a service for the Atelier: JSON requests in, events out
-    catalog.json        Every model a dream can use, with its pinned downloads
+    catalog.json        Every model a dream can use, with the VQGANs' pinned downloads
   notebooks/            The Atelier for Colab, and the notebook that dreams the collection there
   LICENSES/             Licenses of the code the engine ports
 apps/
