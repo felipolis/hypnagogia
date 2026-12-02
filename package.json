@@ -10,11 +10,19 @@
     "node": ">=22.23.4"
   },
   "scripts": {
+    "dev:site": "pnpm --filter @hypnagogia/site dev",
+    "dev:desktop": "pnpm --filter @hypnagogia/desktop tauri dev",
+    "build:site": "pnpm --filter @hypnagogia/site build",
+    "build:desktop": "pnpm --filter @hypnagogia/desktop tauri build --no-sign",
     "check": "pnpm --recursive run check && tsc --project tools/tsconfig.json",
     "test": "pnpm --recursive run test",
     "lint": "pnpm --filter @hypnagogia/site run sync && eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "verify": "pnpm verify:interface && pnpm verify:engine && pnpm verify:rust",
+    "verify:interface": "pnpm format:check && pnpm lint && pnpm check && pnpm test && pnpm --recursive run build",
+    "verify:engine": "uv sync --directory engine --locked && uv run --directory engine ruff format --check && uv run --directory engine ruff check && uv run --directory engine mypy && uv run --directory engine pytest",
+    "verify:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- --deny warnings && cargo test --workspace --locked"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

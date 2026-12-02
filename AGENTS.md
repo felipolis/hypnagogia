@@ -88,17 +88,12 @@ guessing.
 Run every check CI runs, from the repository root, and make sure it passes with zero warnings:
 
 ```sh
-pnpm format:check && pnpm lint && pnpm check && pnpm test
-pnpm --recursive run build
-
-cd engine
-uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest
-cd ..
-
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --locked -- --deny warnings
-cargo test --workspace --locked
+pnpm verify
 ```
+
+It runs `verify:interface`, `verify:engine` and `verify:rust`, the same checks as CI's three
+jobs; run one alone while you work on that part. When a check changes, change it in both
+`package.json` and `.github/workflows/ci.yml`.
 
 Then update [README.md](README.md) when behavior, setup or commands change, and report
 honestly what was verified and what was not.

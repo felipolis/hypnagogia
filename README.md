@@ -85,8 +85,8 @@ The list lives in [`engine/src/hypnagogia_engine/catalog.json`](engine/src/hypna
 `apps/site/` is the website, a static [Astro](https://astro.build) site served by Cloudflare Workers: the gallery, an interactive "How it works", the history of VQGAN+CLIP with a source for every date, and the Atelier page. It reads the collection and the engine's `catalog.json` at build time, so the models it describes are the ones the engine runs.
 
 ```sh
-pnpm --filter @hypnagogia/site dev      # http://localhost:4321
-pnpm --filter @hypnagogia/site build    # into apps/site/dist
+pnpm dev:site      # http://localhost:4321
+pnpm build:site    # into apps/site/dist
 ```
 
 `packages/design/` is the design system the website and the Atelier share: colours taken from the app icon, type, spacing, motion and layout tokens (`tokens.css`), and the base styles (`base.css`). Icons are [Font Awesome Free](https://fontawesome.com), drawn as inline SVG at build time.
@@ -106,7 +106,8 @@ Settings → "Downloaded models" lists the models on disk with the room each tak
 The Atelier keeps its logs (`atelier.log`, `engine.log` and `install.log`) in the `logs` folder of its data folder; Settings → "Show the logs" opens it. A log past 5 MB is kept as `<name>.old` and a new one starts. A settings file it cannot read never stops it: it starts with the default settings and Settings offers to reset them. uv is kept in a folder per pinned release, so an Atelier that pins a newer uv installs it on its next run.
 
 ```sh
-pnpm --filter @hypnagogia/desktop tauri dev
+pnpm dev:desktop      # the app, reloading as the code changes
+pnpm build:desktop    # an installer for this system, into target/release/bundle
 ```
 
 ## The collection
@@ -127,22 +128,26 @@ node tools/collection/publish.ts --force   # every work again, after changing an
 
 Requirements: [Node.js](https://nodejs.org) 22.23.4 or newer, [pnpm](https://pnpm.io) 12, [uv](https://docs.astral.sh/uv/) and [Rust](https://rustup.rs) (the version in `rust-toolchain.toml`), with [the system libraries Tauri needs](https://tauri.app/start/prerequisites/).
 
-Checks, as CI runs them:
+Every command runs from the repository root:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm format:check && pnpm lint && pnpm check && pnpm test
-pnpm --recursive run build
-
-cd engine
-uv sync --locked
-uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest
-cd ..
-
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --locked -- --deny warnings
-cargo test --workspace --locked
+pnpm dev:site           # the website
+pnpm dev:desktop        # the Atelier
+pnpm verify             # every check CI runs
 ```
+
+| Script | What it does |
+| --- | --- |
+| `pnpm dev:site`, `pnpm build:site` | Serves the website while you work on it; builds it into `apps/site/dist` |
+| `pnpm dev:desktop`, `pnpm build:desktop` | Opens the Atelier while you work on it; builds an installer for this system |
+| `pnpm verify` | All three below, as CI runs them |
+| `pnpm verify:interface` | Prettier, ESLint, the type checks, the Vitest tests and the builds |
+| `pnpm verify:engine` | The engine's Ruff, mypy and pytest |
+| `pnpm verify:rust` | The Atelier's rustfmt, Clippy and tests |
+| `pnpm format` | Formats the code with Prettier |
+
+Each app keeps its own scripts too (`apps/site` and `apps/desktop`); the ones above call them.
 
 ### Commits and releases
 

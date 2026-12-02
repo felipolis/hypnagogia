@@ -22,6 +22,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Each job runs what one of the root package.json's verify scripts runs locally, step by step so
+# a failure names its check; change both together.
 jobs:
   interface:
     name: Interface and site
