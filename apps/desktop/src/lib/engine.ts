@@ -39,6 +39,7 @@ export interface Guide {
   iterations: Bounds;
   cutouts: Bounds;
   stepSize: number;
+  maxStepSize: number;
   cutPower: number;
   maxCutPower: number;
   qualities: Record<Quality, QualityPreset>;

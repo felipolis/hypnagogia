@@ -9,7 +9,7 @@
   import { QUALITIES, type Quality } from '$lib/engine';
   import { gigabytesNeeded } from '$lib/format';
 
-  import { fits, type Format, promptsOf, qualityOf, withQuality } from './recipe';
+  import { fits, type Format, qualityOf, withQuality } from './recipe';
   import type { Studio } from './studio.svelte';
 
   interface Props {
@@ -50,22 +50,17 @@
     }
   }
 
-  const ready = $derived(
-    studio.engine === 'ready' &&
-      (promptsOf(studio.text).length > 0 || studio.lab?.initImage != null),
-  );
+  /** Why the lab cannot make a recipe, said under the bar so Dream is not disabled silently. */
+  const labProblem = $derived(studio.request?.ok === false ? studio.request.problem : null);
 
+  // The studio shows on the stage whatever goes wrong when it asks, so neither call rejects.
   function submit(event: SubmitEvent): void {
     event.preventDefault();
-    studio.dream().catch((error: unknown) => {
-      console.error('Could not ask for the dream.', error);
-    });
+    void studio.dream();
   }
 
   function cancel(): void {
-    studio.cancel().catch((error: unknown) => {
-      console.error('Could not cancel the dream.', error);
-    });
+    void studio.cancel();
   }
 </script>
 
@@ -133,14 +128,23 @@
         class="button button-quiet"
         type="button"
         onclick={cancel}
-        disabled={studio.current?.phase === 'cancelling'}
+        disabled={studio.current?.phase === 'requesting' || studio.current?.phase === 'cancelling'}
       >
         <Icon icon={faStop} /> Stop
       </button>
     {:else}
-      <button class="button button-action" type="submit" disabled={!ready}>Dream</button>
+      <button
+        class="button button-action"
+        type="submit"
+        disabled={!studio.canDream}
+        aria-describedby={labProblem === null ? undefined : 'lab-problem'}
+      >
+        Dream
+      </button>
     {/if}
   </form>
+  <!-- Always there, so screen readers hear a problem as it appears. -->
+  <p id="lab-problem" class="problem" role="status">{labProblem ?? ''}</p>
 </div>
 
 <style>
@@ -235,6 +239,12 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+  }
+
+  .problem:not(:empty) {
+    padding: var(--space-2) var(--space-6) 0;
+    font-size: var(--text-sm);
+    color: var(--color-amber);
   }
 
   /*

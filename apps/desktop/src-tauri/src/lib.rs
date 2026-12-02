@@ -1,21 +1,25 @@
 //! The Hypnagogia Atelier: a window onto the dream engine, which it installs
 //! on first run and keeps running in the background while it is open.
 
+mod atomic_file;
 mod commands;
 mod dreams;
 mod engine;
 mod error;
 mod events;
 mod install;
+mod links;
 mod locations;
+mod logging;
 mod process;
 mod settings;
 mod updates;
 
-use tauri::{Manager, RunEvent};
-use tracing_subscriber::EnvFilter;
+use tauri::{AppHandle, Manager, RunEvent};
 
+use crate::dreams::Ids;
 use crate::engine::Engine;
+use crate::install::Installer;
 use crate::locations::Locations;
 use crate::settings::SettingsState;
 use crate::updates::UpdateState;
@@ -26,21 +30,16 @@ const MAIN_WINDOW: &str = "main";
 ///
 /// # Errors
 ///
-/// When the app cannot start: its configuration is broken or its folders
-/// cannot be found.
+/// When Tauri cannot build the app from its configuration. Failures while
+/// setting it up (its folders cannot be found, its log cannot be opened)
+/// happen in Tauri's setup hook, which stops the app with a panic instead.
 pub fn run() -> Result<(), tauri::Error> {
-    tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::from_default_env())
-        .init();
     // Downloads (uv, and updates) go over rustls with the ring provider, the
     // same the updater uses. Another part of the app may have installed it
     // first, which is just as good.
-    if rustls::crypto::ring::default_provider()
+    let provider_installed = rustls::crypto::ring::default_provider()
         .install_default()
-        .is_err()
-    {
-        tracing::debug!("a TLS provider was already installed");
-    }
+        .is_err();
 
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(
@@ -57,13 +56,19 @@ pub fn run() -> Result<(), tauri::Error> {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .setup(|app| {
+        .setup(move |app| {
             let locations = Locations::resolve(app.handle())?;
-            let preferences = SettingsState::load(&locations)?;
+            logging::init(&locations)?;
+            if provider_installed {
+                tracing::debug!("a TLS provider was already installed");
+            }
+            let preferences = SettingsState::load(&locations);
             commands::allow_dreams_folder(app.handle(), &preferences)?;
             app.manage(locations);
             app.manage(preferences);
             app.manage(Engine::default());
+            app.manage(Installer::default());
+            app.manage(Ids::default());
             app.manage(UpdateState::default());
             Ok(())
         })
@@ -77,18 +82,25 @@ pub fn run() -> Result<(), tauri::Error> {
             commands::reveal,
             commands::reveal_logs,
             commands::get_settings,
-            commands::set_dreams_folder,
+            commands::choose_dreams_folder,
+            commands::use_default_dreams_folder,
             commands::check_for_update,
             commands::install_update,
-            commands::open_url,
+            commands::open_link,
         ])
         .build(tauri::generate_context!())?;
 
     app.run(|app, event| {
-        // The engine must not outlive the window that started it.
         if let RunEvent::Exit = event {
-            app.state::<Engine>().stop();
+            stop_helpers(app);
         }
     });
     Ok(())
+}
+
+/// Stops the engine and the installation, which must not outlive the window
+/// that started them.
+pub(crate) fn stop_helpers(app: &AppHandle) {
+    app.state::<Engine>().stop();
+    app.state::<Installer>().stop();
 }

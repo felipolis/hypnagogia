@@ -4,13 +4,13 @@
 -->
 <script lang="ts">
   import { convertFileSrc } from '@tauri-apps/api/core';
-  import { onMount } from 'svelte';
 
   import { formatOf, fromRecipe } from '$features/atelier/recipe';
   import type { Studio } from '$features/atelier/studio.svelte';
   import * as ipc from '$lib/ipc';
 
   import DreamDetail from './DreamDetail.svelte';
+  import { dreamCount, dreamTitle } from './labels';
 
   interface Props {
     studio: Studio;
@@ -24,11 +24,17 @@
   let problem: string | null = $state(null);
   let opened: ipc.SavedDream | null = $state(null);
 
-  onMount(() => {
+  // Lists the dreams on opening, and again whenever the atelier finishes one meanwhile.
+  $effect(() => {
+    const finished = studio.finished;
     ipc
       .listDreams()
       .then((saved) => {
-        dreams = saved;
+        // A listing begun before a newer dream finished would leave that dream out.
+        if (finished === studio.finished) {
+          dreams = saved;
+          problem = null;
+        }
       })
       .catch((error: unknown) => {
         problem = String(error);
@@ -52,6 +58,10 @@
     if (playing) {
       video.currentTime = 0;
       video.play().catch((error: unknown) => {
+        // Leaving the card before the video starts pauses it, which aborts play(): expected.
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          return;
+        }
         console.warn('Could not play the dream.', error);
       });
     } else {
@@ -64,7 +74,7 @@
   <header>
     <h1>My <em>dreams</em></h1>
     {#if dreams && dreams.length > 0}
-      <p class="label">{dreams.length} dreams, newest first</p>
+      <p class="label">{dreamCount(dreams.length)}</p>
     {/if}
   </header>
 
@@ -98,7 +108,7 @@
               <video src={convertFileSrc(saved.video)} muted loop playsinline preload="none"
               ></video>
             </span>
-            <span class="title">{saved.recipe.settings.prompts.join(' | ')}</span>
+            <span class="title">{dreamTitle(saved)}</span>
           </button>
         </li>
       {/each}

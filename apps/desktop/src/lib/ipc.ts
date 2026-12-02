@@ -35,12 +35,16 @@ export interface SavedDream {
 export interface Settings {
   dreamsFolder: string;
   defaultDreamsFolder: boolean;
+  /** Why the saved settings could not be read; the defaults are in use until new ones are saved. */
+  unreadable: string | null;
 }
 
 export interface AvailableUpdate {
   version: string;
-  notes: string | null;
 }
+
+/** The web pages the Atelier links to (`links::Link`); their addresses live in Rust. */
+export type Link = 'website' | 'repository';
 
 export const isInstalled = (): Promise<boolean> => invoke('is_installed');
 export const installEngine = (): Promise<void> => invoke('install_engine');
@@ -62,13 +66,16 @@ export async function listDreams(): Promise<SavedDream[]> {
   }));
 }
 
+/** Shows a file or folder of a dream; anything outside the dreams folder is refused. */
 export const reveal = (path: string): Promise<void> => invoke('reveal', { path });
 export const revealLogs = (): Promise<void> => invoke('reveal_logs');
-export const openUrl = (url: string): Promise<void> => invoke('open_url', { url });
+export const openLink = (link: Link): Promise<void> => invoke('open_link', { link });
 
 export const getSettings = (): Promise<Settings> => invoke('get_settings');
-export const setDreamsFolder = (folder: string | null): Promise<Settings> =>
-  invoke('set_dreams_folder', { folder });
+/** Asks the user for a dreams folder; null when they close the dialog without choosing. */
+export const chooseDreamsFolder = (): Promise<Settings | null> => invoke('choose_dreams_folder');
+/** Goes back to the default dreams folder, replacing settings that could not be read. */
+export const useDefaultDreamsFolder = (): Promise<Settings> => invoke('use_default_dreams_folder');
 
 export const checkForUpdate = (): Promise<AvailableUpdate | null> => invoke('check_for_update');
 export const installUpdate = (): Promise<void> => invoke('install_update');

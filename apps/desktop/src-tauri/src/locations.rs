@@ -44,17 +44,20 @@ impl Locations {
         self.root.join("models")
     }
 
+    /// The logs of the Atelier, the engine and the installation, side by side.
     pub(crate) fn logs(&self) -> PathBuf {
         self.root.join("logs")
     }
 
-    /// The folder uv itself is unpacked into.
-    pub(crate) fn uv_folder(&self) -> PathBuf {
+    /// The folder every release of uv is unpacked into, one folder each.
+    pub(crate) fn uv_releases(&self) -> PathBuf {
         self.root.join("bin")
     }
 
-    pub(crate) fn uv(&self) -> PathBuf {
-        self.uv_folder().join(executable("uv"))
+    /// uv, as unpacked from `release`: each release has a folder of its own,
+    /// so an Atelier that pins a newer uv does not mistake an older one for it.
+    pub(crate) fn uv(&self, release: &str) -> PathBuf {
+        self.uv_releases().join(release).join(executable("uv"))
     }
 
     /// The Pythons uv installs.

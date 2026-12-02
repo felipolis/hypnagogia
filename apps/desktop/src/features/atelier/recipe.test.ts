@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Device, Guide } from '$lib/engine';
+import type { Device, DreamSettings, Guide } from '$lib/engine';
 
 import {
   defaultLab,
   formatOf,
   fromRecipe,
   promptsOf,
+  type Lab,
   qualityOf,
+  type Recipe,
   recipe,
   shape,
   startingQuality,
@@ -21,6 +23,7 @@ const GUIDE: Guide = {
   iterations: { minimum: 1, maximum: 5000, default: 300 },
   cutouts: { minimum: 1, maximum: 256, default: 64 },
   stepSize: 0.1,
+  maxStepSize: 1,
   cutPower: 1,
   maxCutPower: 10,
   qualities: {
@@ -67,20 +70,85 @@ describe('formatOf', () => {
   });
 });
 
+/** The settings of a recipe the lab can make; fails the test when it cannot. */
+function settingsOf(result: Recipe): DreamSettings {
+  if (!result.ok) {
+    throw new Error(result.problem);
+  }
+  return result.settings;
+}
+
+const recipeFor = (lab: Lab): Recipe => recipe('a lighthouse', shape('square', GUIDE), lab, GUIDE);
+
 describe('recipe', () => {
   it('drops the starting image’s weight when there is no starting image', () => {
     const lab = { ...defaultLab(GUIDE, MIDDLE_CARD), initWeight: 0.5 };
-    const settings = recipe('a lighthouse', shape('square', GUIDE), lab);
+    const settings = settingsOf(recipeFor(lab));
     expect(settings.prompts).toEqual(['a lighthouse']);
     expect(settings.iterations).toBe(350);
     expect(settings.initWeight).toBe(0);
   });
 
   it('round-trips through a saved recipe, seed included', () => {
-    const lab = { ...defaultLab(GUIDE, MIDDLE_CARD), seed: 7, cutouts: 32 };
-    const again = fromRecipe(recipe('a lighthouse | fog:-0.5', shape('widescreen', GUIDE), lab));
+    const lab = { ...defaultLab(GUIDE, MIDDLE_CARD), fixedSeed: true, seed: 7, cutouts: 32 };
+    const settings = settingsOf(
+      recipe('a lighthouse | fog:-0.5', shape('widescreen', GUIDE), lab, GUIDE),
+    );
+    const again = fromRecipe(settings);
     expect(again.text).toBe('a lighthouse | fog:-0.5');
     expect(again.lab).toEqual(lab);
+  });
+
+  it('asks for a new random seed unless a seed is fixed, whatever the seed field holds', () => {
+    const lab = { ...defaultLab(GUIDE, MIDDLE_CARD), fixedSeed: false, seed: 7 };
+    expect(settingsOf(recipeFor(lab)).seed).toBeNull();
+  });
+
+  it('takes the engine’s bounds themselves', () => {
+    const lab: Lab = {
+      ...defaultLab(GUIDE, MIDDLE_CARD),
+      iterations: GUIDE.iterations.maximum,
+      cutouts: GUIDE.cutouts.minimum,
+      stepSize: GUIDE.maxStepSize,
+      cutPower: GUIDE.maxCutPower,
+      fixedSeed: true,
+      seed: 0,
+      initImage: 'start.png',
+      initWeight: 0,
+    };
+    expect(recipeFor(lab).ok).toBe(true);
+  });
+
+  it('ignores the weight field while there is no starting image', () => {
+    const lab = { ...defaultLab(GUIDE, MIDDLE_CARD), initImage: null, initWeight: null };
+    expect(recipeFor(lab).ok).toBe(true);
+  });
+
+  it.each<[string, Partial<Lab>]>([
+    ['empty iterations', { iterations: null }],
+    ['no iterations', { iterations: 0 }],
+    ['too many iterations', { iterations: GUIDE.iterations.maximum + 1 }],
+    ['a fraction of an iteration', { iterations: 12.5 }],
+    ['empty cutouts', { cutouts: null }],
+    ['too many cutouts', { cutouts: GUIDE.cutouts.maximum + 1 }],
+    ['a step size of 0', { stepSize: 0 }],
+    ['a step size above the engine’s', { stepSize: GUIDE.maxStepSize + 0.5 }],
+    ['an empty step size', { stepSize: null }],
+    ['a cut power of 0', { cutPower: 0 }],
+    ['a cut power above the engine’s', { cutPower: GUIDE.maxCutPower + 1 }],
+    ['a negative seed', { fixedSeed: true, seed: -1 }],
+    ['a fractional seed', { fixedSeed: true, seed: 1.5 }],
+    [
+      'a seed JavaScript cannot hold exactly',
+      { fixedSeed: true, seed: Number.MAX_SAFE_INTEGER + 1 },
+    ],
+    ['an empty fixed seed', { fixedSeed: true, seed: null }],
+    ['a negative image weight', { initImage: 'start.png', initWeight: -1 }],
+    ['an empty image weight', { initImage: 'start.png', initWeight: null }],
+  ])('refuses %s, saying why', (_, change) => {
+    const result = recipeFor({ ...defaultLab(GUIDE, MIDDLE_CARD), ...change });
+    expect(result.ok).toBe(false);
+    expect(result).toHaveProperty('problem');
   });
 });
 
@@ -99,7 +167,10 @@ describe('quality', () => {
   });
 
   it('sets the critics, iterations and cutouts, and leaves the rest alone', () => {
-    const lab = withQuality({ ...defaultLab(GUIDE, MIDDLE_CARD), seed: 7 }, GUIDE.qualities.fine);
+    const lab = withQuality(
+      { ...defaultLab(GUIDE, MIDDLE_CARD), fixedSeed: true, seed: 7 },
+      GUIDE.qualities.fine,
+    );
     expect(qualityOf(lab, GUIDE)).toBe('fine');
     expect(lab.seed).toBe(7);
   });

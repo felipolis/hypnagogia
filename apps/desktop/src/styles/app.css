@@ -94,15 +94,9 @@ body::after {
 }
 
 input,
-select,
-textarea {
+select {
   font: inherit;
   color: inherit;
-}
-
-input[type='range'] {
-  width: 100%;
-  accent-color: var(--color-amber);
 }
 
 /* Read by screen readers, hidden from sight. */

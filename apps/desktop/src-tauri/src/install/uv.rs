@@ -4,17 +4,30 @@
 
 use std::fs;
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};
 
-use crate::error::{Error, Result};
+use crate::atomic_file;
+use crate::error::{Context, Error, Result};
+use crate::locations::Locations;
 
-/// The release every Atelier installs, so every engine is installed the same way.
+/// The release every Atelier installs, so every engine is installed the same
+/// way. A macro, so the download links below can be built from it at compile time.
+macro_rules! version {
+    () => {
+        "0.13.10"
+    };
+}
+
+const VERSION: &str = version!();
+
 macro_rules! release_url {
     ($asset:literal) => {
         concat!(
-            "https://github.com/astral-sh/uv/releases/download/0.13.10/",
+            "https://github.com/astral-sh/uv/releases/download/",
+            version!(),
+            "/",
             $asset
         )
     };
@@ -84,9 +97,15 @@ const RELEASE: Release = Release {
 
 const CHUNK_BYTES: usize = 64 * 1024;
 
-/// Downloads uv and unpacks its binary to `destination`, telling `progress`
-/// how many bytes of how many have arrived.
-pub(crate) fn install(destination: &Path, progress: impl Fn(u64, Option<u64>)) -> Result<()> {
+/// uv, where the pinned release is unpacked.
+pub(crate) fn binary(locations: &Locations) -> PathBuf {
+    locations.uv(VERSION)
+}
+
+/// Downloads the pinned uv and unpacks its binary, telling `progress` how
+/// many bytes of how many have arrived; then removes the releases older
+/// Ateliers unpacked.
+pub(crate) fn install(locations: &Locations, progress: impl Fn(u64, Option<u64>)) -> Result<()> {
     let archive = download(progress)?;
     let actual = hex(&Sha256::digest(&archive));
     if actual != RELEASE.sha256 {
@@ -95,10 +114,42 @@ pub(crate) fn install(destination: &Path, progress: impl Fn(u64, Option<u64>)) -
             actual,
         });
     }
+    let destination = binary(locations);
     if let Some(folder) = destination.parent() {
-        fs::create_dir_all(folder)?;
+        fs::create_dir_all(folder).context("create", folder)?;
     }
-    unpack(&archive, RELEASE.archive, destination)
+    atomic_file::replace(&destination, |partial| {
+        unpack(&archive, RELEASE.archive, partial)
+    })?;
+    remove_other_releases(&locations.uv_releases());
+    Ok(())
+}
+
+/// Older releases are no longer run. Failing to remove one costs only disk
+/// space, so it is logged rather than failing an installation that worked.
+fn remove_other_releases(releases: &Path) {
+    let entries = match fs::read_dir(releases) {
+        Ok(entries) => entries,
+        Err(error) => {
+            tracing::warn!(%error, path = %releases.display(), "could not look for older releases of uv");
+            return;
+        }
+    };
+    for entry in entries {
+        let removed = entry.and_then(|entry| {
+            let path = entry.path();
+            if entry.file_name() == VERSION {
+                Ok(())
+            } else if entry.file_type()?.is_dir() {
+                fs::remove_dir_all(path)
+            } else {
+                fs::remove_file(path)
+            }
+        });
+        if let Err(error) = removed {
+            tracing::warn!(%error, path = %releases.display(), "could not remove an older release of uv");
+        }
+    }
 }
 
 fn download(progress: impl Fn(u64, Option<u64>)) -> Result<Vec<u8>> {
@@ -127,8 +178,9 @@ fn unpack(archive: &[u8], Archive::Zip: Archive, destination: &Path) -> Result<(
     let unreadable = |error: zip::result::ZipError| Error::Unpack(error.to_string());
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(archive)).map_err(unreadable)?;
     let mut binary = zip.by_name("uv.exe").map_err(unreadable)?;
-    let mut file = fs::File::create(destination)?;
-    std::io::copy(&mut binary, &mut file)?;
+    fs::File::create(destination)
+        .and_then(|mut file| std::io::copy(&mut binary, &mut file))
+        .context("write", destination)?;
     Ok(())
 }
 
@@ -140,7 +192,7 @@ fn unpack(archive: &[u8], Archive::TarGz { folder }: Archive, destination: &Path
         let mut entry = entry?;
         if entry.path()? == wanted {
             // Keeps the binary's permissions, so it can be run.
-            entry.unpack(destination)?;
+            entry.unpack(destination).context("write", destination)?;
             return Ok(());
         }
     }

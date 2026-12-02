@@ -2,12 +2,15 @@
   One saved dream, whole: its video forming, its recipe, and the ways on from it.
 -->
 <script lang="ts">
-  import { faFolderOpen, faXmark } from '@fortawesome/free-solid-svg-icons';
+  import { faXmark } from '@fortawesome/free-solid-svg-icons';
   import { convertFileSrc } from '@tauri-apps/api/core';
 
   import { modelName, perceptors, vqgans } from '$lib/catalog';
-  import * as ipc from '$lib/ipc';
+  import type * as ipc from '$lib/ipc';
   import Icon from '$lib/ui/Icon.svelte';
+  import RevealButton from '$lib/ui/RevealButton.svelte';
+
+  import { dreamTitle } from './labels';
 
   interface Props {
     saved: ipc.SavedDream;
@@ -35,12 +38,6 @@
   $effect(() => {
     dialog?.showModal();
   });
-
-  function revealDream(): void {
-    ipc.reveal(saved.folder).catch((error: unknown) => {
-      console.error('Could not show the dream in its folder.', error);
-    });
-  }
 </script>
 
 <dialog bind:this={dialog} {onclose} aria-labelledby="dream-title">
@@ -49,7 +46,7 @@
   </button>
   <video src={convertFileSrc(saved.video)} controls autoplay loop muted playsinline></video>
   <div class="about">
-    <h2 id="dream-title" class="selectable">{settings.prompts.join(' | ')}</h2>
+    <h2 id="dream-title" class="selectable">{dreamTitle(saved)}</h2>
     <dl>
       {#each rows as [label, value] (label)}
         <div>
@@ -62,9 +59,7 @@
       <button class="button button-action" type="button" onclick={ondreamagain}>
         Dream it again
       </button>
-      <button class="button button-quiet" type="button" onclick={revealDream}>
-        <Icon icon={faFolderOpen} /> Show in folder
-      </button>
+      <RevealButton folder={saved.folder} look="button" />
     </div>
   </div>
 </dialog>

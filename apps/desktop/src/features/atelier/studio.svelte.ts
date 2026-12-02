@@ -6,7 +6,7 @@
 import type { Device, EngineEvent, Guide } from '$lib/engine';
 import * as ipc from '$lib/ipc';
 
-import { defaultLab, type Format, type Lab, recipe, shape } from './recipe';
+import { defaultLab, type Format, type Lab, promptsOf, type Recipe, recipe, shape } from './recipe';
 
 export type EngineState = 'waking' | 'ready' | 'stopped';
 
@@ -15,11 +15,18 @@ export interface Download {
   totalBytes: number;
 }
 
-/** The dream the atelier is showing: under way, just finished, or just failed. */
+/** What the engine says about one dream. */
+type DreamEvent = Exclude<EngineEvent, { type: 'ready' }>;
+
+/** The dream the atelier is showing: being asked for, under way, just finished, or just failed. */
 export interface Current {
-  id: string;
+  /**
+   * The id the dream's events carry and the folder it is saved in. Null while the dream is
+   * being asked for: the engine hears of it before the Atelier answers with its ticket.
+   */
+  ticket: ipc.Ticket | null;
   prompt: string;
-  phase: 'waiting' | 'dreaming' | 'cancelling' | 'done' | 'failed';
+  phase: 'requesting' | 'waiting' | 'dreaming' | 'cancelling' | 'done' | 'failed';
   download: Download | null;
   iteration: number;
   iterations: number;
@@ -28,8 +35,7 @@ export interface Current {
   seed: number | null;
   /** The latest step's image, as a data URL. */
   preview: string | null;
-  /** Where the dream is saved, and its image once it is finished. */
-  folder: string;
+  /** The finished dream's image. */
   image: string | null;
   failure: string | null;
 }
@@ -39,6 +45,8 @@ const MEMORY_ADVICE =
 
 export class Studio {
   engine: EngineState = $state('waking');
+  /** Why the engine could not be started, until it is asked to start again. */
+  startFailure: string | null = $state(null);
   device: Device | null = $state(null);
   guide: Guide | null = $state(null);
   text = $state('');
@@ -46,10 +54,37 @@ export class Studio {
   lab: Lab | null = $state(null);
   labOpen = $state(false);
   current: Current | null = $state(null);
+  /** How many dreams were finished since the window opened: a list of them reloads as it grows. */
+  finished = $state(0);
+  /** Events that arrived while the dream they may be about was still being asked for. */
+  #early: DreamEvent[] = [];
 
   get dreaming(): boolean {
     const phase = this.current?.phase;
-    return phase === 'waiting' || phase === 'dreaming' || phase === 'cancelling';
+    return (
+      phase === 'requesting' ||
+      phase === 'waiting' ||
+      phase === 'dreaming' ||
+      phase === 'cancelling'
+    );
+  }
+
+  /** The recipe the atelier is set to, or why the lab cannot make one; null before the engine is. */
+  get request(): Recipe | null {
+    if (!this.guide || !this.lab) {
+      return null;
+    }
+    return recipe(this.text, shape(this.format, this.guide), this.lab, this.guide);
+  }
+
+  /** Whether a dream can be asked for: the engine is free, a prompt is written, the lab holds. */
+  get canDream(): boolean {
+    return (
+      this.engine === 'ready' &&
+      !this.dreaming &&
+      promptsOf(this.text).length > 0 &&
+      this.request?.ok === true
+    );
   }
 
   /** Starts the engine and follows what it says; returns a function that stops listening. */
@@ -57,12 +92,18 @@ export class Studio {
     const stopEvents = await ipc.onEngine((event) => {
       this.#receive(event);
     });
-    const stopStopped = await ipc.onEngineStopped(() => {
-      this.engine = 'stopped';
-      if (this.dreaming && this.current) {
-        this.current = { ...this.current, phase: 'failed', failure: 'The engine stopped.' };
-      }
-    });
+    let stopStopped: () => void;
+    try {
+      stopStopped = await ipc.onEngineStopped(() => {
+        this.engine = 'stopped';
+        if (this.dreaming) {
+          this.#fail('The engine stopped.');
+        }
+      });
+    } catch (error: unknown) {
+      stopEvents();
+      throw error;
+    }
     await this.restart();
     return () => {
       stopEvents();
@@ -70,22 +111,31 @@ export class Studio {
     };
   }
 
+  /** Starts the engine; when it cannot start, `startFailure` says why. */
   async restart(): Promise<void> {
     this.engine = 'waking';
-    await ipc.startEngine();
+    this.startFailure = null;
+    try {
+      await ipc.startEngine();
+    } catch (error: unknown) {
+      this.engine = 'stopped';
+      this.startFailure = String(error);
+    }
   }
 
+  /** Asks the engine for the dream the atelier is set to; a failure shows on the stage. */
   async dream(): Promise<void> {
-    if (!this.guide || !this.lab || this.dreaming) {
+    const request = this.request;
+    if (!this.canDream || request?.ok !== true) {
       return;
     }
+    const { settings } = request;
     const prompt = this.text.trim();
-    const settings = recipe(prompt, shape(this.format, this.guide), this.lab);
-    const ticket = await ipc.dream(prompt, settings);
+    // Shown, and counted as dreaming, at once: a second Dream must not ask for another.
     this.current = {
-      id: ticket.id,
+      ticket: null,
       prompt,
-      phase: 'waiting',
+      phase: 'requesting',
       download: null,
       iteration: 0,
       iterations: settings.iterations,
@@ -93,30 +143,65 @@ export class Studio {
       height: settings.height,
       seed: settings.seed,
       preview: null,
-      folder: ticket.folder,
       image: null,
       failure: null,
     };
-  }
-
-  async cancel(): Promise<void> {
-    if (!this.current || !this.dreaming) {
+    let ticket: ipc.Ticket;
+    try {
+      ticket = await ipc.dream(prompt, settings);
+    } catch (error: unknown) {
+      this.#early = [];
+      this.#fail(`Could not ask the engine for the dream: ${String(error)}`);
       return;
     }
-    this.current = { ...this.current, phase: 'cancelling' };
-    await ipc.cancelDream(this.current.id);
+    const early = this.#early;
+    this.#early = [];
+    // The engine may have stopped while the dream was being asked for.
+    if (this.current.phase !== 'requesting') {
+      return;
+    }
+    this.current = { ...this.current, ticket, phase: 'waiting' };
+    for (const event of early) {
+      this.#follow(event);
+    }
+  }
+
+  /**
+   * Asks the engine to stop the dream. The engine only fails to hear it when it is no longer
+   * running, so that ends the dream on the stage.
+   */
+  async cancel(): Promise<void> {
+    const current = this.current;
+    if (!current?.ticket || (current.phase !== 'waiting' && current.phase !== 'dreaming')) {
+      return;
+    }
+    this.current = { ...current, phase: 'cancelling' };
+    try {
+      await ipc.cancelDream(current.ticket.id);
+    } catch (error: unknown) {
+      this.#fail(`Could not stop the dream: ${String(error)}`);
+    }
   }
 
   #receive(event: EngineEvent): void {
     if (event.type === 'ready') {
       this.engine = 'ready';
+      this.startFailure = null;
       this.device = event.device;
       this.guide = event.guide;
       this.lab ??= defaultLab(event.guide, event.device);
       return;
     }
+    if (this.current?.phase === 'requesting') {
+      this.#early.push(event);
+      return;
+    }
+    this.#follow(event);
+  }
+
+  #follow(event: DreamEvent): void {
     const current = this.current;
-    if (current?.id !== event.id) {
+    if (current?.ticket?.id !== event.id) {
       return;
     }
     switch (event.type) {
@@ -142,17 +227,21 @@ export class Studio {
         break;
       case 'done':
         this.current = { ...current, phase: 'done', image: event.image };
+        this.finished += 1;
         break;
       case 'cancelled':
         this.current = null;
         break;
       case 'failed':
-        this.current = {
-          ...current,
-          phase: 'failed',
-          failure: event.reason === 'memory' ? MEMORY_ADVICE : event.message,
-        };
+        this.#fail(event.reason === 'memory' ? MEMORY_ADVICE : event.message);
         break;
+    }
+  }
+
+  /** Ends the dream on the stage, saying what went wrong. */
+  #fail(failure: string): void {
+    if (this.current) {
+      this.current = { ...this.current, phase: 'failed', failure };
     }
   }
 }

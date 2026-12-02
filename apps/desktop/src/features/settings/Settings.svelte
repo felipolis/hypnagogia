@@ -3,13 +3,9 @@
 -->
 <script lang="ts">
   import { getVersion } from '@tauri-apps/api/app';
-  import { open } from '@tauri-apps/plugin-dialog';
   import { onMount } from 'svelte';
 
   import * as ipc from '$lib/ipc';
-
-  const WEBSITE = 'https://hypnagogia.felipolis.workers.dev';
-  const REPOSITORY = 'https://github.com/felipolis/hypnagogia';
 
   let settings: ipc.Settings | null = $state(null);
   let version = $state('');
@@ -38,15 +34,15 @@
   });
 
   async function chooseFolder(): Promise<void> {
-    const folder = await open({ directory: true, multiple: false });
-    if (folder !== null) {
-      settings = await ipc.setDreamsFolder(folder);
+    const chosen = await ipc.chooseDreamsFolder();
+    if (chosen !== null) {
+      settings = chosen;
     }
   }
 
   function useDefaultFolder(): void {
     ipc
-      .setDreamsFolder(null)
+      .useDefaultDreamsFolder()
       .then((saved) => {
         settings = saved;
       })
@@ -69,10 +65,13 @@
 
   function install(): void {
     installing = true;
-    ipc.installUpdate().catch((error: unknown) => {
-      installing = false;
-      report(error);
-    });
+    // A successful install restarts the Atelier; any other outcome lets the user try again.
+    ipc
+      .installUpdate()
+      .catch(report)
+      .finally(() => {
+        installing = false;
+      });
   }
 </script>
 
@@ -86,6 +85,17 @@
 
     <section>
       <h2>Where dreams are saved</h2>
+      {#if settings?.unreadable}
+        <p class="problem selectable" role="alert">
+          Your settings could not be read, so the Atelier is using the defaults until you save new
+          ones: {settings.unreadable}
+        </p>
+        <div class="actions">
+          <button class="button button-quiet" type="button" onclick={useDefaultFolder}>
+            Reset the settings
+          </button>
+        </div>
+      {/if}
       {#if settings}
         <p class="path selectable">{settings.dreamsFolder}</p>
         <div class="actions">
@@ -109,7 +119,10 @@
 
     <section>
       <h2>When something goes wrong</h2>
-      <p>The engine keeps a log of what it did, which helps to find out why a dream failed.</p>
+      <p>
+        The Atelier and its engine keep logs of what they did, which help to find out why something
+        failed.
+      </p>
       <div class="actions">
         <button
           class="button button-quiet"
@@ -161,7 +174,7 @@
           class="button button-quiet"
           type="button"
           onclick={() => {
-            ipc.openUrl(WEBSITE).catch(report);
+            ipc.openLink('website').catch(report);
           }}
         >
           The gallery and how it works
@@ -170,7 +183,7 @@
           class="button button-quiet"
           type="button"
           onclick={() => {
-            ipc.openUrl(REPOSITORY).catch(report);
+            ipc.openLink('repository').catch(report);
           }}
         >
           Source code on GitHub

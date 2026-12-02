@@ -4,6 +4,7 @@
  */
 import { defaults } from '$lib/catalog';
 import {
+  type Bounds,
   type Device,
   type DreamSettings,
   type Guide,
@@ -48,37 +49,40 @@ export function formatOf({ width, height }: Shape): Format {
   return width < height ? 'portrait' : 'square';
 }
 
-/** Every setting the lab lets the user change. */
+/** A number as typed in one of the lab's fields: null while the field is empty. */
+type Typed = number | null;
+
+/**
+ * Every setting the lab lets the user change. Its numbers are as typed, so `recipe` checks
+ * them against the engine's bounds before a dream is asked for.
+ */
 export interface Lab {
   vqgan: string;
   /** The CLIP models that judge together. */
   perceptors: string[];
-  iterations: number;
-  stepSize: number;
-  cutouts: number;
-  cutPower: number;
-  /** Null for a new random seed every time. */
-  seed: number | null;
+  iterations: Typed;
+  stepSize: Typed;
+  cutouts: Typed;
+  cutPower: Typed;
+  /** Whether every dream starts from `seed`, rather than from a new random one. */
+  fixedSeed: boolean;
+  seed: Typed;
   initImage: string | null;
-  initWeight: number;
+  initWeight: Typed;
 }
 
-/** The lab a new dream starts from: the 2021 defaults, at the quality the device can take. */
+/** The lab a new dream starts from: the 2021 settings, at the quality the device can take. */
 export function defaultLab(guide: Guide, device: Device | null): Lab {
-  return withQuality(
-    {
-      vqgan: defaults.vqgan,
-      perceptors: [],
-      iterations: guide.iterations.default,
-      stepSize: guide.stepSize,
-      cutouts: guide.cutouts.default,
-      cutPower: guide.cutPower,
-      seed: null,
-      initImage: null,
-      initWeight: 0,
-    },
-    guide.qualities[startingQuality(guide, device)],
-  );
+  return {
+    vqgan: defaults.vqgan,
+    ...qualitySettings(guide.qualities[startingQuality(guide, device)]),
+    stepSize: guide.stepSize,
+    cutPower: guide.cutPower,
+    fixedSeed: false,
+    seed: null,
+    initImage: null,
+    initWeight: 0,
+  };
 }
 
 /**
@@ -103,8 +107,14 @@ export function fits(preset: QualityPreset, device: Device | null): boolean {
 
 /** The lab with a quality's critics, iterations and cutouts; everything else stays. */
 export function withQuality(lab: Lab, preset: QualityPreset): Lab {
+  return { ...lab, ...qualitySettings(preset) };
+}
+
+/** The settings a quality stands for, as the lab holds them. */
+function qualitySettings(
+  preset: QualityPreset,
+): Pick<Lab, 'perceptors' | 'iterations' | 'cutouts'> {
   return {
-    ...lab,
     perceptors: [...preset.perceptors],
     iterations: preset.iterations,
     cutouts: preset.cutouts,
@@ -129,28 +139,99 @@ export function promptsOf(text: string): string[] {
     .filter((part) => part.length > 0);
 }
 
-/** The engine's recipe for a dream. */
-export function recipe(text: string, size: Shape, lab: Lab): DreamSettings {
+/** The prompts written back as one line, the way the user types them. */
+export function textOf(prompts: readonly string[]): string {
+  return prompts.join(` ${PROMPT_SEPARATOR} `);
+}
+
+/** The engine's recipe for a dream, or why the lab cannot make one. */
+export type Recipe = { ok: true; settings: DreamSettings } | { ok: false; problem: string };
+
+/**
+ * The engine's recipe for a dream, once every number in the lab is within the bounds of the
+ * engine's guide: the engine refuses anything else.
+ */
+export function recipe(text: string, size: Shape, lab: Lab, guide: Guide): Recipe {
+  const { iterations, stepSize, cutouts, cutPower, seed, initImage, initWeight } = lab;
+  if (!isWholeWithin(iterations, guide.iterations)) {
+    return refused(`Iterations must be a whole number from ${spoken(guide.iterations)}.`);
+  }
+  if (!isAboveZeroUpTo(stepSize, guide.maxStepSize)) {
+    return refused(`Step size must be above 0 and at most ${String(guide.maxStepSize)}.`);
+  }
+  if (!isWholeWithin(cutouts, guide.cutouts)) {
+    return refused(`Cutouts must be a whole number from ${spoken(guide.cutouts)}.`);
+  }
+  if (!isAboveZeroUpTo(cutPower, guide.maxCutPower)) {
+    return refused(`Cut power must be above 0 and at most ${String(guide.maxCutPower)}.`);
+  }
+  let startingSeed: number | null = null;
+  if (lab.fixedSeed) {
+    if (!isSeed(seed)) {
+      return refused('The seed must be a whole number, 0 or more.');
+    }
+    startingSeed = seed;
+  }
+  // Without a starting image, there is nothing for its weight to keep the dream close to.
+  let imageWeight = 0;
+  if (initImage !== null) {
+    if (!isAtLeastZero(initWeight)) {
+      return refused('The starting image’s weight must be 0 or more.');
+    }
+    imageWeight = initWeight;
+  }
   return {
-    prompts: promptsOf(text),
-    vqgan: lab.vqgan,
-    perceptors: [...lab.perceptors],
-    width: size.width,
-    height: size.height,
-    iterations: lab.iterations,
-    stepSize: lab.stepSize,
-    cutouts: lab.cutouts,
-    cutPower: lab.cutPower,
-    seed: lab.seed,
-    initImage: lab.initImage,
-    initWeight: lab.initImage === null ? 0 : lab.initWeight,
+    ok: true,
+    settings: {
+      prompts: promptsOf(text),
+      vqgan: lab.vqgan,
+      perceptors: [...lab.perceptors],
+      width: size.width,
+      height: size.height,
+      iterations,
+      stepSize,
+      cutouts,
+      cutPower,
+      seed: startingSeed,
+      initImage,
+      initWeight: imageWeight,
+    },
   };
+}
+
+function refused(problem: string): Recipe {
+  return { ok: false, problem };
+}
+
+function isWholeWithin(value: Typed, bounds: Bounds): value is number {
+  return (
+    value !== null && Number.isInteger(value) && value >= bounds.minimum && value <= bounds.maximum
+  );
+}
+
+/** Above zero (which an input's inclusive `min` cannot say) and at most `maximum`. */
+function isAboveZeroUpTo(value: Typed, maximum: number): value is number {
+  return value !== null && value > 0 && value <= maximum;
+}
+
+function isAtLeastZero(value: Typed): value is number {
+  return value !== null && Number.isFinite(value) && value >= 0;
+}
+
+/** A seed JavaScript holds exactly, so the engine gets the very number the user typed. */
+function isSeed(value: Typed): value is number {
+  return value !== null && Number.isSafeInteger(value) && value >= 0;
+}
+
+/** "1 to 5000" */
+function spoken(bounds: Bounds): string {
+  return `${String(bounds.minimum)} to ${String(bounds.maximum)}`;
 }
 
 /** The lab and prompt that dream a saved recipe again, seed and all. */
 export function fromRecipe(settings: DreamSettings): { text: string; lab: Lab } {
   return {
-    text: settings.prompts.join(` ${PROMPT_SEPARATOR} `),
+    text: textOf(settings.prompts),
     lab: {
       vqgan: settings.vqgan,
       perceptors: [...settings.perceptors],
@@ -158,6 +239,7 @@ export function fromRecipe(settings: DreamSettings): { text: string; lab: Lab } 
       stepSize: settings.stepSize,
       cutouts: settings.cutouts,
       cutPower: settings.cutPower,
+      fixedSeed: settings.seed !== null,
       seed: settings.seed,
       initImage: settings.initImage,
       initWeight: settings.initWeight,

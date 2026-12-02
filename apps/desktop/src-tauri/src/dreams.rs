@@ -4,13 +4,15 @@
 //! dream, so the folder listing reads like a diary; the name is also the
 //! dream's id.
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 use chrono::{DateTime, Local};
 use serde::Serialize;
 
-use crate::error::Result;
+use crate::error::{Context, Error, Result};
 
 const IMAGE_NAME: &str = "dream.png";
 const VIDEO_NAME: &str = "dream.mp4";
@@ -31,18 +33,47 @@ pub(crate) struct SavedDream {
     recipe: serde_json::Value,
 }
 
-/// A new dream's id, and the folder it will be saved in.
-pub(crate) fn new_folder(dreams: &Path, prompt: &str, now: DateTime<Local>) -> (String, PathBuf) {
-    let base = format!("{} {}", now.format(TIME_FORMAT), file_name(prompt));
-    let base = base.trim_end().to_owned();
-    let mut id = base.clone();
-    let mut copy = 1;
-    while dreams.join(&id).exists() {
-        copy += 1;
-        id = format!("{base} {copy}");
+/// The ids given to dreams while the Atelier is open. The engine creates a
+/// dream's folder only when it starts dreaming it, so a folder that does not
+/// exist yet may still be taken by a dream that is waiting its turn.
+#[derive(Debug, Default)]
+pub(crate) struct Ids(Mutex<HashSet<String>>);
+
+impl Ids {
+    /// A new dream's id, unlike any folder in `dreams` and any id given
+    /// before, and the folder it will be saved in.
+    pub(crate) fn new_folder(
+        &self,
+        dreams: &Path,
+        prompt: &str,
+        now: DateTime<Local>,
+    ) -> (String, PathBuf) {
+        let mut given = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let base = format!("{} {}", now.format(TIME_FORMAT), file_name(prompt));
+        let base = base.trim_end().to_owned();
+        let mut id = base.clone();
+        let mut copy = 1;
+        while given.contains(&id) || dreams.join(&id).exists() {
+            copy += 1;
+            id = format!("{base} {copy}");
+        }
+        given.insert(id.clone());
+        let folder = dreams.join(&id);
+        (id, folder)
     }
-    let folder = dreams.join(&id);
-    (id, folder)
+}
+
+/// Fails unless `path` is in the dreams folder: the only place on disk the
+/// interface may ask to show.
+pub(crate) fn ensure_inside(dreams: &Path, path: &Path) -> Result<()> {
+    // Compared resolved, so `..` and links cannot lead out of the folder.
+    let folder = dreams.canonicalize().context("find", dreams)?;
+    let resolved = path.canonicalize().context("find", path)?;
+    if resolved.starts_with(&folder) {
+        Ok(())
+    } else {
+        Err(Error::OutsideDreams(path.to_owned()))
+    }
 }
 
 /// Every finished dream, newest first.
@@ -51,8 +82,8 @@ pub(crate) fn list(dreams: &Path) -> Result<Vec<SavedDream>> {
         return Ok(Vec::new());
     }
     let mut saved = Vec::new();
-    for entry in fs::read_dir(dreams)? {
-        let entry = entry?;
+    for entry in fs::read_dir(dreams).context("read", dreams)? {
+        let entry = entry.context("read", dreams)?;
         let folder = entry.path();
         let recipe_file = folder.join(RECIPE_NAME);
         // The recipe is the last file a dream saves: without it, the dream is not finished.
@@ -126,14 +157,47 @@ mod tests {
         );
     }
 
-    #[test]
-    fn numbers_a_dream_that_starts_in_the_same_second_as_another() {
-        let dreams = std::env::temp_dir().join("hypnagogia-dream-names");
-        let now = Local::now();
-        let (first, folder) = new_folder(&dreams, "an owl", now);
+    fn scratch(name: &str) -> PathBuf {
+        let folder =
+            std::env::temp_dir().join(format!("hypnagogia-dreams-{name}-{}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
-        let (second, _) = new_folder(&dreams, "an owl", now);
+        folder
+    }
+
+    #[test]
+    fn numbers_a_dream_that_starts_in_the_same_second_as_a_saved_one() {
+        let dreams = scratch("saved");
+        let now = Local::now();
+        let (first, folder) = Ids::default().new_folder(&dreams, "an owl", now);
+        fs::create_dir_all(&folder).unwrap();
+        let (second, _) = Ids::default().new_folder(&dreams, "an owl", now);
         fs::remove_dir_all(&dreams).unwrap();
         assert_eq!(second, format!("{first} 2"));
+    }
+
+    #[test]
+    fn numbers_a_dream_asked_for_in_the_same_second_as_a_waiting_one() {
+        let dreams = scratch("waiting");
+        let ids = Ids::default();
+        let now = Local::now();
+        let (first, _) = ids.new_folder(&dreams, "an owl", now);
+        let (second, _) = ids.new_folder(&dreams, "an owl", now);
+        let left = fs::read_dir(&dreams).unwrap().count();
+        fs::remove_dir_all(&dreams).unwrap();
+        assert_eq!(second, format!("{first} 2"));
+        assert_eq!(left, 0, "no folder is made before the engine dreams");
+    }
+
+    #[test]
+    fn shows_only_what_is_in_the_dreams_folder() {
+        let root = scratch("inside");
+        let dreams = root.join("dreams");
+        let dream = dreams.join("an owl");
+        fs::create_dir_all(&dream).unwrap();
+        let inside_it = ensure_inside(&dreams, &dream);
+        let escaping = ensure_inside(&dreams, &dream.join("..").join(".."));
+        fs::remove_dir_all(&root).unwrap();
+        assert!(inside_it.is_ok());
+        assert!(matches!(escaping, Err(Error::OutsideDreams(_))));
     }
 }

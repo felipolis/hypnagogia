@@ -17,7 +17,10 @@
 
   type Stage = 'intro' | 'uv' | 'engine' | 'failed';
 
-  let stage: Stage = $state('intro');
+  const FETCHING_UV = 'Fetching uv, the installer';
+  const INSTALLING = 'Installing Python, PyTorch and the engine';
+
+  let stage = $state<Stage>('intro');
   let uvProgress: string | null = $state(null);
   let lastLine = $state('');
   let failure = $state('');
@@ -57,6 +60,11 @@
     return () => stop?.();
   });
 
+  /** What screen readers hear: each step as it begins, not uv's every line or percent. */
+  const announcement = $derived(
+    stage === 'uv' ? FETCHING_UV : stage === 'engine' ? INSTALLING : '',
+  );
+
   function prepare(): void {
     stage = 'uv';
     ipc.installEngine().catch((error: unknown) => {
@@ -79,6 +87,8 @@
     about 3 GB to download, once. The models follow later, each the first time a dream needs it.
   </p>
 
+  <p class="visually-hidden" aria-live="polite">{announcement}</p>
+
   {#if stage === 'intro'}
     <button class="button button-action" type="button" onclick={prepare}>
       Prepare the atelier
@@ -90,13 +100,13 @@
       <button class="button button-quiet" type="button" onclick={showLog}>Show the log</button>
     </div>
   {:else}
-    <ol class="steps" aria-live="polite">
+    <ol class="steps">
       <li class:done={stage === 'engine'}>
-        <span class="name">Fetching uv, the installer</span>
+        <span class="name">{FETCHING_UV}</span>
         <span class="state">{stage === 'engine' ? 'Done' : (uvProgress ?? 'Starting')}</span>
       </li>
       <li class:waiting={stage === 'uv'}>
-        <span class="name">Installing Python, PyTorch and the engine</span>
+        <span class="name">{INSTALLING}</span>
         {#if stage === 'engine'}
           <span class="flow" aria-hidden="true"></span>
           <span class="line selectable">{lastLine}</span>
@@ -133,9 +143,11 @@
     gap: var(--space-4);
   }
 
+  /* uv's reason can span several lines, its "Caused by:" ones included. */
   .failure {
     max-width: var(--text-width);
     color: var(--color-amber);
+    white-space: pre-wrap;
   }
 
   .steps {

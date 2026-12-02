@@ -18,7 +18,10 @@
 
   const { studio }: Props = $props();
 
-  /** The finest steps the fields move in; the engine takes any value within its bounds. */
+  /**
+   * The finest steps the fields move in; the engine takes any value within its bounds. Step
+   * size and cut power have no `min`: theirs is above 0, which an inclusive `min` cannot say.
+   */
   const STEP_SIZE_STEP = 0.01;
   const CUT_POWER_STEP = 0.1;
   const INIT_WEIGHT_STEP = 0.05;
@@ -46,9 +49,16 @@
     }
   }
 
-  function randomSeed(): void {
-    if (studio.lab) {
-      studio.lab.seed = studio.lab.seed === null ? Math.floor(Math.random() * SEED_LIMIT) : null;
+  /** Fixes a fresh seed, or goes back to a new one every dream. */
+  function toggleSeed(): void {
+    if (!studio.lab) {
+      return;
+    }
+    if (studio.lab.fixedSeed) {
+      studio.lab.fixedSeed = false;
+    } else {
+      studio.lab.fixedSeed = true;
+      studio.lab.seed = Math.floor(Math.random() * SEED_LIMIT);
     }
   }
 
@@ -63,9 +73,13 @@
     }
   }
 
+  /** Why the last attempt to choose a starting image failed, until the next one. */
+  let pickFailure: string | null = $state(null);
+
   function pickImage(): void {
+    pickFailure = null;
     chooseImage().catch((error: unknown) => {
-      console.error('Could not choose a starting image.', error);
+      pickFailure = `Could not choose a picture: ${String(error)}`;
     });
   }
 
@@ -142,8 +156,7 @@
         <span class="name">Step size</span>
         <input
           type="number"
-          min={STEP_SIZE_STEP}
-          max="1"
+          max={guide.maxStepSize}
           step={STEP_SIZE_STEP}
           bind:value={lab.stepSize}
         />
@@ -167,7 +180,6 @@
         <span class="name">Cut power</span>
         <input
           type="number"
-          min={CUT_POWER_STEP}
           max={guide.maxCutPower}
           step={CUT_POWER_STEP}
           bind:value={lab.cutPower}
@@ -177,13 +189,13 @@
 
       <div class="field">
         <span class="name">Seed</span>
-        {#if lab.seed === null}
-          <span class="value">A new one every dream</span>
-        {:else}
+        {#if lab.fixedSeed}
           <input type="number" min="0" bind:value={lab.seed} aria-label="Seed" />
+        {:else}
+          <span class="value">A new one every dream</span>
         {/if}
-        <button class="link" type="button" onclick={randomSeed}>
-          {lab.seed === null ? 'Fix a seed' : 'Use a new one every dream'}
+        <button class="link" type="button" onclick={toggleSeed}>
+          {lab.fixedSeed ? 'Use a new one every dream' : 'Fix a seed'}
         </button>
         <span class="hint">
           Where the noise starts. The same recipe and seed dream the same image.
@@ -194,6 +206,9 @@
         <span class="name">Starting image</span>
         {#if lab.initImage === null}
           <button class="link" type="button" onclick={pickImage}>Choose a picture…</button>
+          {#if pickFailure !== null}
+            <span class="failure selectable" role="alert">{pickFailure}</span>
+          {/if}
         {:else}
           <span class="value selectable">{fileName(lab.initImage)}</span>
           <button class="link" type="button" onclick={startFromNoise}>
@@ -209,7 +224,7 @@
     </fieldset>
 
     <button class="button button-quiet" type="button" onclick={reset} disabled={locked}>
-      Back to the 2021 defaults
+      Back to the starting settings
     </button>
   </aside>
 {/if}
@@ -286,6 +301,11 @@
     color: var(--color-amber);
     font-size: var(--text-sm);
     cursor: pointer;
+  }
+
+  .failure {
+    font-size: var(--text-sm);
+    color: var(--color-amber);
   }
 
   .weight {

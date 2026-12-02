@@ -3,12 +3,10 @@
   iteration, then the finished dream.
 -->
 <script lang="ts">
-  import { faFolderOpen } from '@fortawesome/free-solid-svg-icons';
   import { convertFileSrc } from '@tauri-apps/api/core';
 
   import { percent } from '$lib/format';
-  import * as ipc from '$lib/ipc';
-  import Icon from '$lib/ui/Icon.svelte';
+  import RevealButton from '$lib/ui/RevealButton.svelte';
 
   import type { Studio } from './studio.svelte';
 
@@ -31,16 +29,35 @@
   );
   const done = $derived(current ? current.iteration / current.iterations : 0);
 
-  function revealDream(): void {
-    if (current) {
-      ipc.reveal(current.folder).catch((error: unknown) => {
-        console.error('Could not show the dream in its folder.', error);
-      });
+  const WAKING = 'Waking the painter and the critic…';
+  const LETTING_GO = 'Letting it go…';
+
+  /**
+   * What screen readers hear: the dream's phase, which changes a handful of times, never the
+   * iteration or the download's progress, which change every moment.
+   */
+  const announcement = $derived.by(() => {
+    if (!current) {
+      return '';
     }
-  }
+    switch (current.phase) {
+      case 'requesting':
+      case 'waiting':
+        return current.download ? 'Downloading the painter' : WAKING;
+      case 'dreaming':
+        return 'The dream is forming.';
+      case 'cancelling':
+        return LETTING_GO;
+      case 'done':
+        return `Dreamed with seed ${String(current.seed)}`;
+      case 'failed':
+        return current.failure ?? '';
+    }
+  });
 </script>
 
-<section class="stage" aria-live="polite">
+<p class="visually-hidden" aria-live="polite">{announcement}</p>
+<section class="stage">
   {#if !current}
     <div class="empty">
       <h1>What will you <em>dream</em>?</h1>
@@ -65,25 +82,33 @@
       <figcaption>
         <span class="prompt selectable">{current.prompt}</span>
         <span class="status">
-          {#if current.phase === 'waiting'}
+          {#if current.phase === 'requesting' || current.phase === 'waiting'}
             {current.download
               ? `Downloading the painter, ${percent(current.download.doneBytes, current.download.totalBytes)}`
-              : 'Waking the painter and the critic…'}
+              : WAKING}
           {:else if current.phase === 'dreaming'}
             iteration {current.iteration} of {current.iterations}
           {:else if current.phase === 'cancelling'}
-            Letting it go…
+            {LETTING_GO}
           {:else if current.phase === 'done'}
             Dreamed with seed {current.seed}
-            <button type="button" onclick={revealDream}>
-              <Icon icon={faFolderOpen} /> Show in folder
-            </button>
+            {#if current.ticket}
+              <RevealButton folder={current.ticket.folder} look="link" />
+            {/if}
           {:else}
-            <span class="failure">{current.failure}</span>
+            <span class="failure selectable">{current.failure}</span>
           {/if}
         </span>
         {#if current.phase === 'dreaming'}
-          <span class="progress" aria-hidden="true" style:--done={done}></span>
+          <span
+            class="progress"
+            role="progressbar"
+            aria-label="Iterations"
+            aria-valuemin={0}
+            aria-valuemax={current.iterations}
+            aria-valuenow={current.iteration}
+            style:--done={done}
+          ></span>
         {/if}
       </figcaption>
     </figure>
@@ -205,17 +230,6 @@
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
     color: var(--color-text-faint);
-  }
-
-  .status button {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--color-amber);
-    cursor: pointer;
   }
 
   .failure {

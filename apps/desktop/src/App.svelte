@@ -60,10 +60,9 @@
     return () => stop?.();
   });
 
+  // A failure to start shows beside Restart, as the studio's startFailure: restart never rejects.
   function restart(): void {
-    studio.restart().catch((error: unknown) => {
-      problem = String(error);
-    });
+    void studio.restart();
   }
 </script>
 
@@ -89,7 +88,11 @@
         {#if studio.engine === 'waking'}
           Waking the engine…
         {:else if studio.engine === 'stopped'}
-          The engine stopped
+          {#if studio.startFailure === null}
+            The engine stopped
+          {:else}
+            <span class="selectable">The engine could not start: {studio.startFailure}</span>
+          {/if}
           <button class="restart" type="button" onclick={restart}>
             <Icon icon={faRotateRight} /> Restart
           </button>
@@ -175,7 +178,11 @@
   .engine {
     justify-self: end;
     display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: end;
     align-items: center;
+    min-width: 0;
+    text-align: end;
     gap: var(--space-3);
     font-size: var(--text-sm);
     color: var(--color-text-faint);
