@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/felipolis/hypnagogia/compare/v0.3.0...v0.4.0) (2026-12-02)
+
+
+### Features
+
+* **engine:** pin the CLIP weights and show their downloads ([18a4323](https://github.com/felipolis/hypnagogia/commit/18a43237be12d7b0c4a27b80ab33cfed134a78c2))
+
+
+### Bug Fixes
+
+* **desktop:** harden the Atelier's engine, installs, updates and files ([4a63081](https://github.com/felipolis/hypnagogia/commit/4a630815c5a0a8a98f3c8ff17081d798707eb921))
+* **engine:** keep the service alive and dreams consistent when something fails ([22bdff7](https://github.com/felipolis/hypnagogia/commit/22bdff7050c9a6916ea2cd08cc74a5e3f8e2b51e))
+
 ## [0.3.0](https://github.com/felipolis/hypnagogia/compare/v0.2.2...v0.3.0) (2026-12-02)
 
 
