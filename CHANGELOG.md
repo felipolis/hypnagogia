@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.6.0](https://github.com/felipolis/hypnagogia/compare/v0.5.0...v0.6.0) (2026-12-02)
+
+
+### Features
+
+* **desktop:** manage downloaded models in Settings ([2137b78](https://github.com/felipolis/hypnagogia/commit/2137b78b7e4f419f546e2039c3fc211aa08ac780))
+* **desktop:** move a saved dream to the system's trash from My dreams ([2137b78](https://github.com/felipolis/hypnagogia/commit/2137b78b7e4f419f546e2039c3fc211aa08ac780))
+* **desktop:** take a dream that ended off the queue, and empty the prompt after Dream ([2137b78](https://github.com/felipolis/hypnagogia/commit/2137b78b7e4f419f546e2039c3fc211aa08ac780))
+* **desktop:** try a failed dream again, and say why Dream cannot be pressed with the way to fix it ([2137b78](https://github.com/felipolis/hypnagogia/commit/2137b78b7e4f419f546e2039c3fc211aa08ac780))
+
+
+### Bug Fixes
+
+* **desktop:** ask before removing a model, and keep Install from restarting during a dream ([2137b78](https://github.com/felipolis/hypnagogia/commit/2137b78b7e4f419f546e2039c3fc211aa08ac780))
+* **desktop:** show that a dream's files are gone instead of a broken image ([2137b78](https://github.com/felipolis/hypnagogia/commit/2137b78b7e4f419f546e2039c3fc211aa08ac780))
+* **desktop:** show the Lab's problems under their fields and close the Lab with Escape ([2137b78](https://github.com/felipolis/hypnagogia/commit/2137b78b7e4f419f546e2039c3fc211aa08ac780))
+* **engine:** stop a model's download when its dream is cancelled ([8d12515](https://github.com/felipolis/hypnagogia/commit/8d125153c20a7fead69c02e14130aeededa72a03))
+
 ## [0.5.0](https://github.com/felipolis/hypnagogia/compare/v0.4.1...v0.5.0) (2026-12-02)
 
 
