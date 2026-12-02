@@ -43,7 +43,7 @@
     switch (current.phase) {
       case 'requesting':
       case 'waiting':
-        return current.download ? 'Downloading the painter' : WAKING;
+        return current.download ? 'Downloading a model' : WAKING;
       case 'dreaming':
         return 'The dream is forming.';
       case 'cancelling':
@@ -84,7 +84,7 @@
         <span class="status">
           {#if current.phase === 'requesting' || current.phase === 'waiting'}
             {current.download
-              ? `Downloading the painter, ${percent(current.download.doneBytes, current.download.totalBytes)}`
+              ? `Downloading a model, ${percent(current.download.doneBytes, current.download.totalBytes)}`
               : WAKING}
           {:else if current.phase === 'dreaming'}
             iteration {current.iteration} of {current.iterations}

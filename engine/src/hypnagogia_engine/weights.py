@@ -69,6 +69,11 @@ def ensure_file(
     return destination
 
 
+def is_pinned(path: Path, remote: RemoteFile) -> bool:
+    """Whether the file at `path` is exactly the pinned one."""
+    return path.stat().st_size == remote.bytes and _sha256(path) == remote.sha256
+
+
 def _download(
     http: httpx.Client, remote: RemoteFile, partial: Path, progress: Progress | None
 ) -> None:

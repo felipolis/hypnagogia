@@ -131,7 +131,7 @@ def _list_models(_arguments: argparse.Namespace, store: ModelStore) -> None:
 
 def _report_download(done: int, total: int) -> None:
     finished = done >= total
-    print(f"\rDownloading the VQGAN: {done * PERCENT // total}%", end="\n" if finished else "")
+    print(f"\rDownloading a model: {done * PERCENT // total}%", end="\n" if finished else "")
 
 
 @dataclass(frozen=True)

@@ -40,6 +40,9 @@ class PerceptorEntry(_Entry):
     # dream takes it from the loaded model; it is listed here for the website, which shows
     # cutouts without loading CLIP, and a test keeps the two equal.
     input_size: int
+    # OpenAI's weights in OpenCLIP's format, at a fixed revision of the repository that hosts
+    # them, so every dream judges with exactly the same critic.
+    weights: RemoteFile
 
 
 class Defaults(_Entry):

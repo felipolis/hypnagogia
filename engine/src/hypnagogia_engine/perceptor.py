@@ -1,9 +1,11 @@
 """CLIP, the critic: it embeds texts and images in one space, where closeness means likeness.
 
-OpenAI's original weights are loaded through OpenCLIP. As in the 2021 notebooks, CLIP runs
-in half precision on an NVIDIA GPU and in full precision elsewhere.
+OpenAI's original weights, pinned in the catalog and downloaded by the model store, are loaded
+through OpenCLIP from that file, so OpenCLIP never fetches anything itself. As in the 2021
+notebooks, CLIP runs in half precision on an NVIDIA GPU and in full precision elsewhere.
 """
 
+from pathlib import Path
 from typing import Protocol, cast
 
 import open_clip
@@ -11,9 +13,7 @@ import torch
 from torchvision.transforms import Normalize
 
 from hypnagogia_engine.catalog import PerceptorEntry
-from hypnagogia_engine.store import ModelStore
 
-PRETRAINED = "openai"
 # The colour statistics CLIP was trained with.
 CLIP_MEAN = (0.48145466, 0.4578275, 0.40821073)
 CLIP_STD = (0.26862954, 0.26130258, 0.27577711)
@@ -32,16 +32,16 @@ class _ClipModel(Protocol):
 class Perceptor:
     """A CLIP model, ready to score images against prompts."""
 
-    def __init__(self, entry: PerceptorEntry, store: ModelStore, device: torch.device) -> None:
+    def __init__(self, entry: PerceptorEntry, weights: Path, device: torch.device) -> None:
         precision = "fp16" if device.type == "cuda" else "fp32"
         model = open_clip.create_model(
             entry.architecture,
-            pretrained=PRETRAINED,
+            # A safetensors file, which holds only tensors and runs no code.
+            pretrained=str(weights),
             precision=precision,
             device=device,
             # OpenAI trained every CLIP with QuickGELU; OpenCLIP's configs default to GELU.
             force_quick_gelu=True,
-            cache_dir=str(store.clip_cache),
         )
         self._model = cast("_ClipModel", model.eval().requires_grad_(requires_grad=False))
         self._tokenize = open_clip.get_tokenizer(entry.architecture)

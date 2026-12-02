@@ -182,7 +182,8 @@ class Dreamer:
         for model_id in model_ids:
             if model_id not in self._perceptors:
                 entry = self._catalog.perceptor(model_id)
-                self._perceptors[model_id] = Perceptor(entry, self._store, self._device)
+                weights = self._store.ensure_perceptor(entry, self._download_progress)
+                self._perceptors[model_id] = Perceptor(entry, weights, self._device)
         return [self._perceptors[model_id] for model_id in model_ids]
 
 

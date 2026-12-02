@@ -58,56 +58,96 @@
       "name": "ViT-B/32",
       "architecture": "ViT-B-32",
       "released": "2021-01",
-      "inputSize": 224
+      "inputSize": 224,
+      "weights": {
+        "url": "https://huggingface.co/timm/vit_base_patch32_clip_224.openai/resolve/a6f597a30f7b82c51704746581f9a4e41421e878/open_clip_model.safetensors",
+        "sha256": "e6d1bd7789aa45192b3bf90570a789b478bae1b74ebcce7eddd908e83a2b7c31",
+        "bytes": 605143284
+      }
     },
     {
       "id": "vit-b-16",
       "name": "ViT-B/16",
       "architecture": "ViT-B-16",
       "released": "2021-07",
-      "inputSize": 224
+      "inputSize": 224,
+      "weights": {
+        "url": "https://huggingface.co/timm/vit_base_patch16_clip_224.openai/resolve/977e3dd0ec55ab8da155f2fbeb6b5f54948b6e3d/open_clip_model.safetensors",
+        "sha256": "4b8699299b1e8997753c64b052ba32031449d5d853f55a039148560ee02b820f",
+        "bytes": 598516980
+      }
     },
     {
       "id": "vit-l-14",
       "name": "ViT-L/14",
       "architecture": "ViT-L-14",
       "released": "2022-01",
-      "inputSize": 224
+      "inputSize": 224,
+      "weights": {
+        "url": "https://huggingface.co/timm/vit_large_patch14_clip_224.openai/resolve/18d0535469bb561bf468d76c1d73aa35156c922b/open_clip_model.safetensors",
+        "sha256": "9ce2e8a8ebfff3793d7d375ad6d3c35cb9aebf3de7ace0fc7308accab7cd207e",
+        "bytes": 1710517724
+      }
     },
     {
       "id": "rn50",
       "name": "RN50",
       "architecture": "RN50",
       "released": "2021-01",
-      "inputSize": 224
+      "inputSize": 224,
+      "weights": {
+        "url": "https://huggingface.co/timm/resnet50_clip.openai/resolve/ec3d92cf63a5f9d591f0d611b736895966c73076/open_clip_model.safetensors",
+        "sha256": "da0baa37fb2211eee5729ab69ed587eb10d48f5b7076ceeed01552fc3d4cb4ee",
+        "bytes": 408291932
+      }
     },
     {
       "id": "rn101",
       "name": "RN101",
       "architecture": "RN101",
       "released": "2021-03",
-      "inputSize": 224
+      "inputSize": 224,
+      "weights": {
+        "url": "https://huggingface.co/timm/resnet101_clip.openai/resolve/57ca0a94c6eeabf11fefa2f4c0d1748d43a0de99/open_clip_model.safetensors",
+        "sha256": "bdaa958f3a73958e6e9260fb6d8e77e75aa389416fc882c84b7ae12aab08b252",
+        "bytes": 479255396
+      }
     },
     {
       "id": "rn50x4",
       "name": "RN50x4",
       "architecture": "RN50x4",
       "released": "2021-03",
-      "inputSize": 288
+      "inputSize": 288,
+      "weights": {
+        "url": "https://huggingface.co/timm/resnet50x4_clip.openai/resolve/b4f04cac7ac8a139850feb016771d4d5dc561b6b/open_clip_model.safetensors",
+        "sha256": "fcd5a494550d0951f314a9d74225887e727ddc20c28c78962b58464705bfb465",
+        "bytes": 713709900
+      }
     },
     {
       "id": "rn50x16",
       "name": "RN50x16",
       "architecture": "RN50x16",
       "released": "2021-07",
-      "inputSize": 384
+      "inputSize": 384,
+      "weights": {
+        "url": "https://huggingface.co/timm/resnet50x16_clip.openai/resolve/a56966b528ecd2e375df2403d3f397821eb8cdd0/open_clip_model.safetensors",
+        "sha256": "d128aabc6b40fccfb1612114d82e60cab0f6829a7d40c745801e9d0a40601961",
+        "bytes": 1164786548
+      }
     },
     {
       "id": "rn50x64",
       "name": "RN50x64",
       "architecture": "RN50x64",
       "released": "2022-01",
-      "inputSize": 448
+      "inputSize": 448,
+      "weights": {
+        "url": "https://huggingface.co/timm/resnet50x64_clip.openai/resolve/373458f303f7b30467f8858bab8b2e307d1f7837/open_clip_model.safetensors",
+        "sha256": "5dadd95d5d11f7aa416a16724c7b0f4c08103430c08d3179c9b9d1499c23d956",
+        "bytes": 2494815972
+      }
     }
   ],
   "defaults": {

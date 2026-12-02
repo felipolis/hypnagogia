@@ -37,7 +37,7 @@ uv run hypnagogia models
 uv run hypnagogia dream "a lighthouse in a sea of clouds | fog:-0.5" --seed 7 --out dreams/lighthouse
 ```
 
-A dream is saved as `dream.png`, `dream.mp4` and `recipe.json`, the settings that made it (a dream stopped early records the iterations it reached). Models are downloaded on first use and kept in your user data folder (`--models` changes where). The VQGAN checkpoints are checked against pinned SHA-256 checksums; the CLIPs come through OpenCLIP from the Hugging Face Hub, which does not pin them.
+A dream is saved as `dream.png`, `dream.mp4` and `recipe.json`, the settings that made it (a dream stopped early records the iterations it reached). Models are downloaded on first use and kept in your user data folder (`--models` changes where). Every download is checked against a pinned size and SHA-256: the VQGAN checkpoints, and OpenAI's CLIP weights at a fixed revision of the Hugging Face repositories that OpenCLIP takes them from.
 
 With the default models, a laptop RTX 5060 (8 GB) dreams 400x400 at about 1.8 iterations per second, so the default 300 iterations take about three minutes, and needs 6.3 GB of GPU memory. Memory grows with the size: 256x256 needs 4.2 GB.
 
@@ -99,7 +99,7 @@ pnpm --filter @hypnagogia/site build    # into apps/site/dist
 
 A dream needs only a prompt, a shape and one of Text2Art's qualities. The lab opens every other setting, including which critics judge together; changing one by hand leaves the qualities behind.
 
-The app then runs `hypnagogia serve` in the background. The engine reads dream requests as JSON lines on its standard input and answers with events on its standard output: each iteration with a preview, a download's progress, the finished files, or why it failed (`engine/src/hypnagogia_engine/service/messages.py` defines them). A failure ends only that dream, never the engine, and a dream that fails or is cancelled leaves no files behind. Only the VQGAN downloads report their progress; the CLIPs download silently. Dreams are saved, one folder each with its video and recipe, in the user's Pictures folder unless they pick another.
+The app then runs `hypnagogia serve` in the background. The engine reads dream requests as JSON lines on its standard input and answers with events on its standard output: each iteration with a preview, a download's progress, the finished files, or why it failed (`engine/src/hypnagogia_engine/service/messages.py` defines them). A failure ends only that dream, never the engine, and a dream that fails or is cancelled leaves no files behind. Dreams are saved, one folder each with its video and recipe, in the user's Pictures folder unless they pick another.
 
 The Atelier keeps its logs (`atelier.log`, `engine.log` and `install.log`) in the `logs` folder of its data folder; Settings → "Show the logs" opens it. A settings file it cannot read never stops it: it starts with the default settings and Settings offers to reset them. uv is kept in a folder per pinned release, so an Atelier that pins a newer uv installs it on its next run.
 
@@ -158,7 +158,7 @@ engine/                 The dream engine (Python)
     vqgan/              VQGAN's encoder, decoder and codebooks, and loading the published checkpoints
     dreaming/           Prompts, cutouts and the optimization loop
     service/            The engine as a service for the Atelier: JSON requests in, events out
-    catalog.json        Every model a dream can use, with the VQGANs' pinned downloads
+    catalog.json        Every model a dream can use, with its pinned downloads
   notebooks/            The Atelier for Colab, and the notebook that dreams the collection there
   LICENSES/             Licenses of the code the engine ports
 apps/
