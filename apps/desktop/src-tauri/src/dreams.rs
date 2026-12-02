@@ -76,6 +76,21 @@ pub(crate) fn ensure_inside(dreams: &Path, path: &Path) -> Result<()> {
     }
 }
 
+/// Moves one dream's folder to the system's trash, where the user can still
+/// bring it back. Only a folder directly in the dreams folder can go: never
+/// the dreams folder itself, nor anything deeper or elsewhere.
+pub(crate) fn trash(dreams: &Path, folder: &Path) -> Result<()> {
+    let dreams = dreams.canonicalize().context("find", dreams)?;
+    let resolved = folder.canonicalize().context("find", folder)?;
+    if resolved.parent() != Some(dreams.as_path()) || !resolved.is_dir() {
+        return Err(Error::NotADream(folder.to_owned()));
+    }
+    trash::delete(&resolved).map_err(|source| Error::Trash {
+        path: folder.to_owned(),
+        source: Box::new(source),
+    })
+}
+
 /// Every finished dream, newest first.
 pub(crate) fn list(dreams: &Path) -> Result<Vec<SavedDream>> {
     if !dreams.exists() {
@@ -199,5 +214,23 @@ mod tests {
         fs::remove_dir_all(&root).unwrap();
         assert!(inside_it.is_ok());
         assert!(matches!(escaping, Err(Error::OutsideDreams(_))));
+    }
+
+    #[test]
+    fn trashes_only_a_dream_folder_directly_in_the_dreams_folder() {
+        let root = scratch("trash");
+        let dreams = root.join("dreams");
+        let dream = dreams.join("an owl");
+        fs::create_dir_all(&dream).unwrap();
+        fs::write(dream.join(RECIPE_NAME), b"{}").unwrap();
+        let the_folder_itself = trash(&dreams, &dreams);
+        let a_file_in_a_dream = trash(&dreams, &dream.join(RECIPE_NAME));
+        let outside = trash(&dreams, &root);
+        let still_there = dream.join(RECIPE_NAME).is_file();
+        fs::remove_dir_all(&root).unwrap();
+        assert!(matches!(the_folder_itself, Err(Error::NotADream(_))));
+        assert!(matches!(a_file_in_a_dream, Err(Error::NotADream(_))));
+        assert!(matches!(outside, Err(Error::NotADream(_))));
+        assert!(still_there);
     }
 }

@@ -3,13 +3,21 @@
   iteration, then the finished dream.
 -->
 <script lang="ts">
-  import { faStop } from '@fortawesome/free-solid-svg-icons';
+  import {
+    faFileLines,
+    faImage,
+    faRotateRight,
+    faStop,
+    faXmark,
+  } from '@fortawesome/free-solid-svg-icons';
   import { convertFileSrc } from '@tauri-apps/api/core';
 
   import { percent } from '$lib/format';
+  import * as ipc from '$lib/ipc';
   import Icon from '$lib/ui/Icon.svelte';
   import RevealButton from '$lib/ui/RevealButton.svelte';
 
+  import { focusById, PROMPT_ID } from './focus';
   import type { Studio } from './studio.svelte';
 
   interface Props {
@@ -29,6 +37,9 @@
   const picture = $derived(
     current?.image ? convertFileSrc(current.image) : (current?.preview ?? null),
   );
+  /** A finished image that would not load: its folder was moved or deleted outside the Atelier. */
+  let unloaded: string | null = $state(null);
+  const lost = $derived(picture !== null && picture === unloaded);
   const done = $derived(current ? current.iteration / current.iterations : 0);
 
   /** A dream picked from the queue that is not the engine's turn yet. */
@@ -37,13 +48,49 @@
   /** Whether the dream on the stage can be let go: it waits or forms, and has its ticket. */
   const stoppable = $derived(current?.phase === 'waiting' || current?.phase === 'dreaming');
 
+  // The button goes with the dream, so the focus goes back to the prompt.
   function stop(): void {
     if (current) {
       void studio.cancel(current);
+      focusById(PROMPT_ID);
     }
   }
 
-  const WAKING = 'Waking the painter and the critic…';
+  /** Takes a dream that has ended off the stage; it stays among the user's dreams. */
+  function close(): void {
+    if (current) {
+      studio.dismiss(current);
+      focusById(PROMPT_ID);
+    }
+  }
+
+  function tryAgain(): void {
+    if (current) {
+      void studio.retry(current);
+      focusById(PROMPT_ID);
+    }
+  }
+
+  /** Why the logs could not be shown, until they are asked for again. */
+  let logsFailure: string | null = $state(null);
+
+  function showLogs(): void {
+    logsFailure = null;
+    ipc.revealLogs().catch((error: unknown) => {
+      logsFailure = `Could not show the logs: ${String(error)}`;
+    });
+  }
+
+  function suggest(suggestion: string): void {
+    studio.text = suggestion;
+    focusById(PROMPT_ID);
+  }
+
+  const waking = $derived(
+    current?.settings.perceptors.length === 1
+      ? 'Waking the painter and the critic…'
+      : 'Waking the painter and the critics…',
+  );
   const IN_LINE = 'Waiting its turn';
   const LETTING_GO = 'Letting it go…';
 
@@ -61,7 +108,7 @@
         if (inLine) {
           return IN_LINE;
         }
-        return current.download ? 'Downloading a model' : WAKING;
+        return current.download ? 'Downloading a model' : waking;
       case 'dreaming':
         return 'The dream is forming.';
       case 'cancelling':
@@ -83,7 +130,14 @@
       <ul>
         {#each SUGGESTIONS as suggestion (suggestion)}
           <li>
-            <button type="button" onclick={() => (studio.text = suggestion)}>{suggestion}</button>
+            <button
+              type="button"
+              onclick={() => {
+                suggest(suggestion);
+              }}
+            >
+              {suggestion}
+            </button>
           </li>
         {/each}
       </ul>
@@ -91,8 +145,20 @@
   {:else}
     <figure>
       <div class="frame" style:--ratio={current.width / current.height}>
-        {#if picture}
-          <img src={picture} alt={current.prompt} />
+        {#if lost}
+          <div class="lost">
+            <Icon icon={faImage} />
+            <p>This dream’s files are gone.</p>
+            <p class="hint">Its folder was moved or deleted outside the Atelier.</p>
+          </div>
+        {:else if picture}
+          <img
+            src={picture}
+            alt={current.prompt}
+            onerror={() => {
+              unloaded = picture;
+            }}
+          />
         {:else}
           <div class="forming" aria-hidden="true"></div>
         {/if}
@@ -105,18 +171,38 @@
           {:else if current.phase === 'requesting' || current.phase === 'waiting'}
             {current.download
               ? `Downloading a model, ${percent(current.download.doneBytes, current.download.totalBytes)}`
-              : WAKING}
+              : waking}
           {:else if current.phase === 'dreaming'}
             iteration {current.iteration} of {current.iterations}
           {:else if current.phase === 'cancelling'}
             {LETTING_GO}
           {:else if current.phase === 'done'}
             Dreamed with seed {current.seed}
-            {#if current.ticket}
+            {#if current.ticket && !lost}
               <RevealButton folder={current.ticket.folder} look="link" />
             {/if}
           {:else}
             <span class="failure selectable">{current.failure}</span>
+            <button
+              class="link"
+              type="button"
+              disabled={studio.engine !== 'ready'}
+              title={studio.engine === 'ready' ? undefined : 'Once the engine is running again'}
+              onclick={tryAgain}
+            >
+              <Icon icon={faRotateRight} /> Try again
+            </button>
+            <button class="link" type="button" onclick={showLogs}>
+              <Icon icon={faFileLines} /> Show the logs
+            </button>
+            {#if logsFailure !== null}
+              <span class="failure selectable" role="alert">{logsFailure}</span>
+            {/if}
+          {/if}
+          {#if current.phase === 'done' || current.phase === 'failed'}
+            <button class="link" type="button" onclick={close}>
+              <Icon icon={faXmark} /> Close
+            </button>
           {/if}
           {#if stoppable}
             <button class="link" type="button" onclick={stop}>
@@ -147,6 +233,14 @@
     place-items: center;
     min-height: 0;
     padding: var(--space-8) var(--space-12);
+    overflow: auto;
+  }
+
+  /* A short window keeps its height for the dream. */
+  @media (height < 48rem) {
+    .stage {
+      padding: var(--space-4) var(--space-8);
+    }
   }
 
   .empty {
@@ -214,7 +308,8 @@
   }
 
   .frame img,
-  .forming {
+  .forming,
+  .lost {
     width: min(100cqw, 100cqh * var(--ratio));
     aspect-ratio: var(--ratio);
     border-radius: var(--radius-lg);
@@ -231,6 +326,31 @@
     from {
       opacity: var(--opacity-disabled);
     }
+  }
+
+  /* Where a dream whose files are gone stood: its shape, and what became of it. */
+  .lost {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-2);
+    padding: var(--space-6);
+    border: var(--border-width) dashed var(--color-line-strong);
+    background: var(--color-surface);
+    box-shadow: none;
+    text-align: center;
+    color: var(--color-text-muted);
+    --size-icon: var(--space-8);
+  }
+
+  .lost :global(.icon) {
+    margin-bottom: var(--space-2);
+    color: var(--color-text-faint);
+  }
+
+  .lost .hint {
+    font-size: var(--text-sm);
+    color: var(--color-text-faint);
   }
 
   figcaption {
@@ -271,6 +391,11 @@
     background: none;
     color: var(--color-amber);
     cursor: pointer;
+  }
+
+  .link:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
   }
 
   .progress {

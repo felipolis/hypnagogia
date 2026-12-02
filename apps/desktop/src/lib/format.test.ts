@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { deviceLabel, gigabytes, gigabytesNeeded, percent } from './format';
+import { deviceLabel, fileName, fileSize, gigabytes, gigabytesNeeded, percent } from './format';
 
 describe('gigabytes', () => {
   it('rounds to the binary gigabytes graphics cards are sold by', () => {
@@ -11,6 +11,21 @@ describe('gigabytes', () => {
 describe('gigabytesNeeded', () => {
   it('rounds up, so a need never reads as less than it is', () => {
     expect(gigabytesNeeded(8.19 * 1024 ** 3)).toBe('9 GB');
+  });
+});
+
+describe('fileSize', () => {
+  it('says gigabytes to a tenth, megabytes whole, and never 0 MB for a small file', () => {
+    expect(fileSize(2_494_815_972)).toBe('2.3 GB');
+    expect(fileSize(605_143_284)).toBe('577 MB');
+    expect(fileSize(195)).toBe('< 1 MB');
+  });
+});
+
+describe('fileName', () => {
+  it('keeps the last part of a path, whichever slashes it uses', () => {
+    expect(fileName(String.raw`C:\Pictures\owl.png`)).toBe('owl.png');
+    expect(fileName('/home/me/owl.png')).toBe('owl.png');
   });
 });
 

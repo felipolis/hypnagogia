@@ -3,10 +3,12 @@
   and showing how far it has come.
 -->
 <script lang="ts">
+  import { faDownload, faFileLines, faRotateRight } from '@fortawesome/free-solid-svg-icons';
   import { onMount } from 'svelte';
 
   import { percent } from '$lib/format';
   import * as ipc from '$lib/ipc';
+  import Icon from '$lib/ui/Icon.svelte';
 
   interface Props {
     /** Called once the engine is installed. */
@@ -24,6 +26,8 @@
   let uvProgress: string | null = $state(null);
   let lastLine = $state('');
   let failure = $state('');
+  /** Why the logs could not be shown, apart from why the installation failed. */
+  let logsFailure: string | null = $state(null);
 
   onMount(() => {
     let stop: (() => void) | undefined;
@@ -66,6 +70,7 @@
   );
 
   function prepare(): void {
+    logsFailure = null;
     stage = 'uv';
     ipc.installEngine().catch((error: unknown) => {
       stage = 'failed';
@@ -73,9 +78,10 @@
     });
   }
 
-  function showLog(): void {
+  function showLogs(): void {
+    logsFailure = null;
     ipc.revealLogs().catch((error: unknown) => {
-      failure = String(error);
+      logsFailure = `Could not show the logs: ${String(error)}`;
     });
   }
 </script>
@@ -91,14 +97,21 @@
 
   {#if stage === 'intro'}
     <button class="button button-action" type="button" onclick={prepare}>
-      Prepare the atelier
+      <Icon icon={faDownload} /> Prepare the atelier
     </button>
   {:else if stage === 'failed'}
     <p class="failure selectable" role="alert">{failure}</p>
     <div class="actions">
-      <button class="button button-action" type="button" onclick={prepare}>Try again</button>
-      <button class="button button-quiet" type="button" onclick={showLog}>Show the log</button>
+      <button class="button button-action" type="button" onclick={prepare}>
+        <Icon icon={faRotateRight} /> Try again
+      </button>
+      <button class="button button-quiet" type="button" onclick={showLogs}>
+        <Icon icon={faFileLines} /> Show the logs
+      </button>
     </div>
+    {#if logsFailure !== null}
+      <p class="failure selectable" role="alert">{logsFailure}</p>
+    {/if}
   {:else}
     <ol class="steps">
       <li class:done={stage === 'engine'}>

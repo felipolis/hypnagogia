@@ -4,7 +4,7 @@
  * view and back keeps the prompt, the lab and the dreams.
  *
  * Dream can be pressed while a dream is under way: the new one waits its turn in the engine,
- * which dreams one at a time, and the prompt and the lab are free for the next.
+ * which dreams one at a time. The prompt empties for the next one, and the lab stays free.
  */
 import type { Device, DreamSettings, EngineEvent, Guide } from '$lib/engine';
 import * as ipc from '$lib/ipc';
@@ -13,11 +13,13 @@ import { defaultLab, type Format, type Lab, promptsOf, type Recipe, recipe, shap
 import {
   type Dream,
   type DreamEvent,
+  dismissed,
   failed,
   follow,
   idOf,
   isPending,
   onStage,
+  trashed,
   underWay,
   waiting,
 } from './session';
@@ -123,8 +125,22 @@ export class Studio {
     if (!this.canDream || request?.ok !== true) {
       return this.#requests;
     }
-    const { settings } = request;
+    // The prompt is free for the next dream; the shape, the quality and the lab stay as set.
     const prompt = this.text.trim();
+    this.text = '';
+    return this.#enqueue(prompt, request.settings);
+  }
+
+  /** Asks again for a dream that failed, with the very settings it was asked with. */
+  retry(dream: Dream): Promise<void> {
+    if (dream.phase !== 'failed' || this.engine !== 'ready') {
+      return this.#requests;
+    }
+    this.dismiss(dream);
+    return this.#enqueue(dream.prompt, dream.settings);
+  }
+
+  #enqueue(prompt: string, settings: DreamSettings): Promise<void> {
     const key = this.#nextKey;
     this.#nextKey += 1;
     // Listed at once, and asked for only once the request before it has its ticket.
@@ -134,6 +150,7 @@ export class Studio {
         key,
         ticket: null,
         prompt,
+        settings,
         phase: 'requesting',
         download: null,
         iteration: 0,
@@ -146,6 +163,8 @@ export class Studio {
         failure: null,
       },
     ];
+    // A dream just asked for is what the user wants to watch, whatever they looked at before.
+    this.picked = null;
     this.#requests = this.#requests.then(() => this.#ask(key, prompt, settings));
     return this.#requests;
   }
@@ -153,6 +172,22 @@ export class Studio {
   /** Shows `dream` on the stage until another is picked; null follows the one being dreamed. */
   pick(dream: Dream | null): void {
     this.picked = dream?.key ?? null;
+  }
+
+  /** Takes a dream that has ended off the row; it stays among the user's dreams. */
+  dismiss(dream: Dream): void {
+    this.dreams = dismissed(this.dreams, dream.key);
+    if (this.picked === dream.key) {
+      this.picked = null;
+    }
+  }
+
+  /** Takes the ended dream saved in `folder` off the row, once its folder went to the trash. */
+  forget(folder: string): void {
+    this.dreams = trashed(this.dreams, folder);
+    if (!this.dreams.some((dream) => dream.key === this.picked)) {
+      this.picked = null;
+    }
   }
 
   /**

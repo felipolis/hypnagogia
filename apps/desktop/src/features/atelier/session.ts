@@ -3,7 +3,7 @@
  * a time, the oldest first, while the others wait their turn. Pure functions over that list,
  * so the queue's rules are tested without the engine.
  */
-import type { EngineEvent } from '$lib/engine';
+import type { DreamSettings, EngineEvent } from '$lib/engine';
 import type { Ticket } from '$lib/ipc';
 
 /** What the engine says about one dream. */
@@ -26,6 +26,8 @@ export interface Dream {
    */
   ticket: Ticket | null;
   prompt: string;
+  /** What it was asked with, so a dream that failed can be asked for again. */
+  settings: DreamSettings;
   phase: Phase;
   download: Download | null;
   iteration: number;
@@ -116,6 +118,22 @@ function apply(dream: Dream, event: Exclude<DreamEvent, { type: 'cancelled' }>):
     case 'failed':
       return failed(dream, event.reason === 'memory' ? MEMORY_ADVICE : event.message);
   }
+}
+
+/**
+ * The session without a dream that has ended: it leaves the row, and stays saved in the dreams
+ * folder. A dream still asked for, waiting or forming stays: only Stop lets it go.
+ */
+export function dismissed(dreams: readonly Dream[], key: number): Dream[] {
+  return dreams.filter((dream) => dream.key !== key || isPending(dream));
+}
+
+/**
+ * The session without the ended dream saved in `folder`, once that folder went to the trash:
+ * nothing of it is left to show.
+ */
+export function trashed(dreams: readonly Dream[], folder: string): Dream[] {
+  return dreams.filter((dream) => dream.ticket?.folder !== folder || isPending(dream));
 }
 
 /** The dream, ended with the reason it failed. */

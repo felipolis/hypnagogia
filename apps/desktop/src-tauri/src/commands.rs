@@ -20,6 +20,7 @@ use crate::error::{Context, Error, Result};
 use crate::install;
 use crate::links::Link;
 use crate::locations::Locations;
+use crate::models::{self, Downloaded, Kind};
 use crate::settings::{Settings, SettingsState};
 use crate::updates::{self, AvailableUpdate, UpdateState};
 
@@ -229,4 +230,33 @@ pub(crate) async fn reveal_logs(app: AppHandle) -> Result<()> {
     let logs = app.state::<Locations>().logs();
     std::fs::create_dir_all(&logs).context("create", &logs)?;
     show_in_folder(&app, &logs)
+}
+
+/// The models the engine has downloaded, largest first.
+#[tauri::command]
+pub(crate) async fn list_models(locations: State<'_, Locations>) -> Result<Vec<Downloaded>> {
+    models::list(&locations.models())
+}
+
+/// Removes a downloaded model, to free its space; returns what is left.
+#[tauri::command]
+pub(crate) async fn remove_model(
+    kind: Kind,
+    name: &str,
+    locations: State<'_, Locations>,
+) -> Result<Vec<Downloaded>> {
+    let folder = locations.models();
+    models::remove(&folder, kind, name)?;
+    models::list(&folder)
+}
+
+/// Moves a saved dream to the system's trash; returns the dreams left.
+#[tauri::command]
+pub(crate) async fn trash_dream(
+    folder: PathBuf,
+    preferences: State<'_, SettingsState>,
+) -> Result<Vec<SavedDream>> {
+    let dreams = preferences.dreams_folder();
+    dreams::trash(&dreams, &folder)?;
+    dreams::list(&dreams)
 }

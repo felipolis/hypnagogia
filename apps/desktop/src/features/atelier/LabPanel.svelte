@@ -5,11 +5,14 @@
 <script lang="ts">
   import { faXmark } from '@fortawesome/free-solid-svg-icons';
   import { open } from '@tauri-apps/plugin-dialog';
+  import { tick } from 'svelte';
 
   import { perceptors, vqgans } from '$lib/catalog';
+  import { fileName } from '$lib/format';
   import Icon from '$lib/ui/Icon.svelte';
 
-  import { defaultLab } from './recipe';
+  import { focusById, LAB_TOGGLE_ID, labFieldId, labProblemId } from './focus';
+  import { defaultLab, type LabField } from './recipe';
   import type { Studio } from './studio.svelte';
 
   interface Props {
@@ -31,6 +34,34 @@
 
   const lab = $derived(studio.lab);
   const guide = $derived(studio.guide);
+
+  /** The field the engine would refuse, and why: said under it until it is fixed. */
+  const refused = $derived(studio.request?.ok === false ? studio.request : null);
+
+  /** A field's input: its id, and whether it holds the value the engine would refuse. */
+  function input(field: LabField): Record<string, string | boolean | undefined> {
+    const wrong = refused?.field === field;
+    return {
+      id: labFieldId(field),
+      'aria-invalid': wrong,
+      'aria-describedby': wrong ? labProblemId(field) : undefined,
+    };
+  }
+
+  /** Closes the lab, leaving the focus on the button that opens it again. */
+  async function close(): Promise<void> {
+    studio.labOpen = false;
+    await tick();
+    focusById(LAB_TOGGLE_ID);
+  }
+
+  /** Escape closes the lab from anywhere in the atelier, as it would a menu. */
+  function onkeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && !event.defaultPrevented) {
+      event.preventDefault();
+      void close();
+    }
+  }
 
   /** Adds or removes a critic, keeping the catalog's order; the last one cannot leave. */
   function toggleCritic(id: string): void {
@@ -93,15 +124,21 @@
       studio.lab = defaultLab(guide, studio.device);
     }
   }
-
-  const fileName = (path: string): string => path.split(/[\\/]/).at(-1) ?? path;
 </script>
+
+{#snippet problem(field: LabField)}
+  {#if refused?.field === field}
+    <span id={labProblemId(field)} class="failure">{refused.problem}</span>
+  {/if}
+{/snippet}
+
+<svelte:window {onkeydown} />
 
 {#if lab && guide}
   <aside class="lab">
     <header>
       <p class="eyebrow">Lab mode</p>
-      <button class="close" type="button" onclick={() => (studio.labOpen = false)}>
+      <button class="close" type="button" title="Close the lab" onclick={() => void close()}>
         <Icon icon={faXmark} label="Close the lab" />
       </button>
     </header>
@@ -127,6 +164,9 @@
                 type="checkbox"
                 checked={judging}
                 disabled={judging && lab.perceptors.length === 1}
+                title={judging && lab.perceptors.length === 1
+                  ? 'At least one critic judges the dream'
+                  : undefined}
                 onchange={() => {
                   toggleCritic(model.id);
                 }}
@@ -146,8 +186,10 @@
           type="number"
           min={guide.iterations.minimum}
           max={guide.iterations.maximum}
+          {...input('iterations')}
           bind:value={lab.iterations}
         />
+        {@render problem('iterations')}
         <span class="hint">How many nudges. More lets the image settle further.</span>
       </label>
 
@@ -157,8 +199,10 @@
           type="number"
           max={guide.maxStepSize}
           step={STEP_SIZE_STEP}
+          {...input('stepSize')}
           bind:value={lab.stepSize}
         />
+        {@render problem('stepSize')}
         <span class="hint">How far each nudge goes. Bigger steps dream faster and wilder.</span>
       </label>
 
@@ -168,8 +212,10 @@
           type="number"
           min={guide.cutouts.minimum}
           max={guide.cutouts.maximum}
+          {...input('cutouts')}
           bind:value={lab.cutouts}
         />
+        {@render problem('cutouts')}
         <span class="hint">
           How many crops CLIP judges at each step. More is steadier, and slower.
         </span>
@@ -181,15 +227,18 @@
           type="number"
           max={guide.maxCutPower}
           step={CUT_POWER_STEP}
+          {...input('cutPower')}
           bind:value={lab.cutPower}
         />
+        {@render problem('cutPower')}
         <span class="hint">Above 1, the crops are smaller, and details multiply.</span>
       </label>
 
       <div class="field">
         <span class="name">Seed</span>
         {#if lab.fixedSeed}
-          <input type="number" min="0" bind:value={lab.seed} aria-label="Seed" />
+          <input type="number" min="0" aria-label="Seed" {...input('seed')} bind:value={lab.seed} />
+          {@render problem('seed')}
         {:else}
           <span class="value">A new one every dream</span>
         {/if}
@@ -215,8 +264,15 @@
           </button>
           <label class="weight">
             <span class="name">Its weight</span>
-            <input type="number" min="0" step={INIT_WEIGHT_STEP} bind:value={lab.initWeight} />
+            <input
+              type="number"
+              min="0"
+              step={INIT_WEIGHT_STEP}
+              {...input('initWeight')}
+              bind:value={lab.initWeight}
+            />
           </label>
+          {@render problem('initWeight')}
         {/if}
         <span class="hint">Begin from a picture; its weight keeps the dream close to it.</span>
       </div>
@@ -290,6 +346,10 @@
     border-radius: var(--radius-sm);
     background: var(--color-surface);
     font-variant-numeric: tabular-nums;
+  }
+
+  input[aria-invalid='true'] {
+    border-color: var(--color-amber);
   }
 
   .link {

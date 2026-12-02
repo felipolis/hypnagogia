@@ -2,13 +2,15 @@
   The prompt, the way people typed them into Text2Art: a few words, a shape, a quality, and Dream.
 -->
 <script lang="ts">
-  import { faFlask } from '@fortawesome/free-solid-svg-icons';
+  import { faFlask, faMoon, faRotateRight } from '@fortawesome/free-solid-svg-icons';
+  import { tick } from 'svelte';
 
   import Icon from '$lib/ui/Icon.svelte';
 
   import { QUALITIES, type Quality } from '$lib/engine';
   import { gigabytesNeeded } from '$lib/format';
 
+  import { focusById, LAB_TOGGLE_ID, labFieldId, PROMPT_ID } from './focus';
   import { fits, type Format, qualityOf, withQuality } from './recipe';
   import type { Studio } from './studio.svelte';
 
@@ -50,8 +52,35 @@
     }
   }
 
-  /** Why the lab cannot make a recipe, said under the bar so Dream is not disabled silently. */
-  const labProblem = $derived(studio.request?.ok === false ? studio.request.problem : null);
+  /**
+   * Why Dream cannot be pressed, said under the bar so it is never disabled silently. An empty
+   * prompt needs no words: the empty field says it.
+   */
+  const blocked = $derived.by(() => {
+    if (studio.engine === 'waking') {
+      return 'Dream is ready once the engine wakes.';
+    }
+    if (studio.engine === 'stopped') {
+      return studio.startFailure === null
+        ? 'The engine stopped. Restart it to dream again.'
+        : `The engine could not start: ${studio.startFailure}`;
+    }
+    return studio.request?.ok === false ? studio.request.problem : null;
+  });
+  /** The lab field to fix, when that is why Dream cannot be pressed. */
+  const field = $derived(
+    studio.engine === 'ready' && studio.request?.ok === false ? studio.request.field : null,
+  );
+
+  /** Opens the lab on the field it refuses. */
+  async function fix(): Promise<void> {
+    if (field === null) {
+      return;
+    }
+    studio.labOpen = true;
+    await tick();
+    focusById(labFieldId(field));
+  }
 
   // The studio shows on the stage whatever goes wrong when it asks, so neither call rejects.
   function submit(event: SubmitEvent): void {
@@ -67,7 +96,7 @@
   <form class="bar" onsubmit={submit}>
     <label class="visually-hidden" for="prompt">Prompt</label>
     <input
-      id="prompt"
+      id={PROMPT_ID}
       class="prompt"
       type="text"
       autocomplete="off"
@@ -113,6 +142,7 @@
     </fieldset>
 
     <button
+      id={LAB_TOGGLE_ID}
       class="lab"
       type="button"
       aria-pressed={studio.labOpen}
@@ -126,13 +156,25 @@
       class="button button-action"
       type="submit"
       disabled={!studio.canDream}
-      aria-describedby={labProblem === null ? undefined : 'lab-problem'}
+      aria-describedby={blocked === null ? undefined : 'dream-blocked'}
     >
+      <Icon icon={faMoon} />
       {underWay ? 'Dream next' : 'Dream'}
     </button>
   </form>
-  <!-- Always there, so screen readers hear a problem as it appears. -->
-  <p id="lab-problem" class="problem" role="status">{labProblem ?? ''}</p>
+  <div class="blocked">
+    <!-- Always there, so screen readers hear a reason as it appears. -->
+    <p id="dream-blocked" class="selectable" role="status">{blocked ?? ''}</p>
+    {#if studio.engine === 'stopped'}
+      <button class="link" type="button" onclick={() => void studio.restart()}>
+        <Icon icon={faRotateRight} /> Restart the engine
+      </button>
+    {:else if field !== null}
+      <button class="link" type="button" onclick={() => void fix()}>
+        <Icon icon={faFlask} /> Fix it in the lab
+      </button>
+    {/if}
+  </div>
 </div>
 
 <style>
@@ -183,6 +225,9 @@
 
   .choices label,
   .lab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
     padding: var(--space-2) var(--space-3);
     border: none;
     border-radius: var(--radius-full);
@@ -223,16 +268,30 @@
     outline: var(--focus-ring) solid var(--color-focus);
   }
 
-  .lab {
+  .blocked {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    padding: 0 var(--space-6);
+    font-size: var(--text-sm);
+    color: var(--color-amber);
+  }
+
+  .blocked:has(:not(:empty)) {
+    padding-top: var(--space-2);
+  }
+
+  .link {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-  }
-
-  .problem:not(:empty) {
-    padding: var(--space-2) var(--space-6) 0;
-    font-size: var(--text-sm);
+    padding: 0;
+    border: none;
+    background: none;
     color: var(--color-amber);
+    text-decoration: underline;
+    cursor: pointer;
   }
 
   /*

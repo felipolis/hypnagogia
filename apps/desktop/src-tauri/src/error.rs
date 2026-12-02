@@ -63,6 +63,15 @@ pub(crate) enum Error {
     },
     #[error("{} is not in the dreams folder", .0.display())]
     OutsideDreams(PathBuf),
+    #[error("{0} is not a model the engine downloaded")]
+    NotAModel(String),
+    #[error("{} is not a dream in the dreams folder", .0.display())]
+    NotADream(PathBuf),
+    #[error("could not move {} to the trash: {source}", .path.display())]
+    Trash {
+        path: PathBuf,
+        source: Box<trash::Error>,
+    },
 }
 
 impl From<tauri::Error> for Error {

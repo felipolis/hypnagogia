@@ -1,15 +1,17 @@
 <!--
   The dreams of this session in a row, oldest first: the ones finished or failed, the one under
   way, and the ones waiting their turn. Picking one shows it on the stage; a waiting or forming
-  dream can be let go from here.
+  dream can be let go from here, and one that has ended taken off the row.
 -->
 <script lang="ts">
-  import { faXmark } from '@fortawesome/free-solid-svg-icons';
+  import { faImage, faStop, faXmark } from '@fortawesome/free-solid-svg-icons';
   import { convertFileSrc } from '@tauri-apps/api/core';
+  import { SvelteSet } from 'svelte/reactivity';
 
   import { percent } from '$lib/format';
   import Icon from '$lib/ui/Icon.svelte';
 
+  import { focusById, PROMPT_ID } from './focus';
   import type { Dream } from './session';
   import type { Studio } from './studio.svelte';
 
@@ -53,6 +55,14 @@
     bringIntoView(underWayKey);
   });
 
+  /** Finished images that would not load: their folders were moved or deleted elsewhere. */
+  const unloaded = new SvelteSet<string>();
+
+  function lost(dream: Dream): boolean {
+    const image = picture(dream);
+    return image !== null && unloaded.has(image);
+  }
+
   function status(dream: Dream): string {
     switch (dream.phase) {
       case 'requesting':
@@ -67,7 +77,7 @@
       case 'cancelling':
         return 'Letting go…';
       case 'done':
-        return 'Dreamed';
+        return lost(dream) ? 'Files gone' : 'Dreamed';
       case 'failed':
         return 'Failed';
     }
@@ -75,6 +85,24 @@
 
   function picture(dream: Dream): string | null {
     return dream.image ? convertFileSrc(dream.image) : dream.preview;
+  }
+
+  /** What letting a dream go from its card does, said on the button. */
+  function letGo(dream: Dream): string {
+    return dream.phase === 'dreaming'
+      ? `Stop “${dream.prompt}”`
+      : `Take “${dream.prompt}” out of the queue`;
+  }
+
+  // The card's button goes with the dream, so the focus goes back to the prompt.
+  function cancel(dream: Dream): void {
+    void studio.cancel(dream);
+    focusById(PROMPT_ID);
+  }
+
+  function dismiss(dream: Dream): void {
+    studio.dismiss(dream);
+    focusById(PROMPT_ID);
   }
 
   /** Picking the dream under way follows it, and the ones after it, on the stage. */
@@ -94,12 +122,24 @@
             class="dream"
             type="button"
             aria-pressed={dream.key === onStage?.key}
+            title={dream.failure === null
+              ? dream.prompt
+              : `${dream.prompt}
+${dream.failure}`}
             onclick={() => {
               pick(dream);
             }}
           >
-            {#if image}
-              <img src={image} alt="" />
+            {#if lost(dream)}
+              <span class="lost" aria-hidden="true"><Icon icon={faImage} /></span>
+            {:else if image}
+              <img
+                src={image}
+                alt=""
+                onerror={() => {
+                  unloaded.add(image);
+                }}
+              />
             {:else}
               <span class="forming" aria-hidden="true"></span>
             {/if}
@@ -110,16 +150,24 @@
             <button
               class="stop"
               type="button"
+              title={letGo(dream)}
               onclick={() => {
-                void studio.cancel(dream);
+                cancel(dream);
               }}
             >
-              <Icon
-                icon={faXmark}
-                label={dream.phase === 'dreaming'
-                  ? `Stop “${dream.prompt}”`
-                  : `Take “${dream.prompt}” out of the queue`}
-              />
+              <Icon icon={faStop} label={letGo(dream)} />
+            </button>
+          {:else if dream.phase === 'done' || dream.phase === 'failed'}
+            <!-- Off the row only: a finished dream stays among the user's dreams. -->
+            <button
+              class="stop"
+              type="button"
+              title="Take it off this row"
+              onclick={() => {
+                dismiss(dream);
+              }}
+            >
+              <Icon icon={faXmark} label={`Take “${dream.prompt}” off this row`} />
             </button>
           {/if}
         </li>
@@ -181,12 +229,20 @@
   }
 
   img,
-  .forming {
+  .forming,
+  .lost {
     grid-row: span 2;
     width: var(--queue-thumb);
     height: var(--queue-thumb);
     border-radius: var(--radius-sm);
     object-fit: cover;
+  }
+
+  .lost {
+    display: grid;
+    place-items: center;
+    border: var(--border-width) dashed var(--color-line-strong);
+    color: var(--color-text-faint);
   }
 
   .forming {

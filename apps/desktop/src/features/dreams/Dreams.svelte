@@ -41,6 +41,16 @@
       });
   });
 
+  /**
+   * Moves the opened dream to the trash, and off the atelier's row if it was dreamed in this
+   * session; the dialog says why when it cannot.
+   */
+  async function trash(saved: ipc.SavedDream): Promise<void> {
+    dreams = await ipc.trashDream(saved.folder);
+    studio.forget(saved.folder);
+    opened = null;
+  }
+
   function dreamAgain(saved: ipc.SavedDream): void {
     const { text, lab } = fromRecipe(saved.recipe.settings);
     studio.text = text;
@@ -80,9 +90,11 @@
 
   {#if problem}
     <p class="problem selectable" role="alert">{problem}</p>
-  {:else if dreams?.length === 0}
+  {:else if dreams === null}
+    <p class="empty" role="status">Gathering your dreams…</p>
+  {:else if dreams.length === 0}
     <p class="empty">Nothing dreamed yet. Your dreams will gather here, each with its recipe.</p>
-  {:else if dreams}
+  {:else}
     <ul>
       {#each dreams as saved (saved.id)}
         <li>
@@ -117,14 +129,14 @@
 </section>
 
 {#if opened}
+  {@const shown = opened}
   <DreamDetail
-    saved={opened}
+    saved={shown}
     onclose={() => (opened = null)}
     ondreamagain={() => {
-      if (opened) {
-        dreamAgain(opened);
-      }
+      dreamAgain(shown);
     }}
+    ontrash={() => trash(shown)}
   />
 {/if}
 

@@ -11,6 +11,7 @@ mod install;
 mod links;
 mod locations;
 mod logging;
+mod models;
 mod process;
 mod settings;
 mod updates;
@@ -87,6 +88,9 @@ pub fn run() -> Result<(), tauri::Error> {
             commands::check_for_update,
             commands::install_update,
             commands::open_link,
+            commands::list_models,
+            commands::remove_model,
+            commands::trash_dream,
         ])
         .build(tauri::generate_context!())?;
 

@@ -1,15 +1,34 @@
 import { describe, expect, it } from 'vitest';
 
+import type { DreamSettings } from '$lib/engine';
+
 import {
   type Dream,
   type Phase,
   MEMORY_ADVICE,
+  dismissed,
   failed,
   follow,
   onStage,
+  trashed,
   underWay,
   waiting,
 } from './session';
+
+const SETTINGS: DreamSettings = {
+  prompts: ['a lighthouse'],
+  vqgan: 'imagenet-16384',
+  perceptors: ['vit-b-32'],
+  width: 512,
+  height: 288,
+  iterations: 100,
+  stepSize: 0.1,
+  cutouts: 40,
+  cutPower: 1,
+  seed: null,
+  initImage: null,
+  initWeight: 0,
+};
 
 /** A dream of the session, with a ticket once it has been asked for. */
 function dream(key: number, phase: Phase): Dream {
@@ -20,6 +39,7 @@ function dream(key: number, phase: Phase): Dream {
         ? null
         : { id: `dream-${String(key)}`, folder: `/dreams/${String(key)}` },
     prompt: `prompt ${String(key)}`,
+    settings: SETTINGS,
     phase,
     download: null,
     iteration: 0,
@@ -148,5 +168,31 @@ describe('following the engine', () => {
     expect(
       follow([ended], { type: 'step', id: id(0), iteration: 3, loss: 1, preview: '' }),
     ).toEqual([ended]);
+  });
+});
+
+describe('taking a dream off the row', () => {
+  it('takes a dream that has ended off, and leaves the others', () => {
+    const dreams = [dream(0, 'done'), dream(1, 'failed'), dream(2, 'dreaming')];
+    expect(dismissed(dreams, 0).map((left) => left.key)).toEqual([1, 2]);
+    expect(dismissed(dreams, 1).map((left) => left.key)).toEqual([0, 2]);
+  });
+
+  it('keeps a dream that has not ended: only Stop lets it go', () => {
+    const dreams = [dream(0, 'dreaming'), dream(1, 'waiting')];
+    expect(dismissed(dreams, 0)).toEqual(dreams);
+    expect(dismissed(dreams, 1)).toEqual(dreams);
+  });
+});
+
+describe('a dream whose folder went to the trash', () => {
+  it('leaves the row, and the dreams saved elsewhere stay', () => {
+    const dreams = [dream(0, 'done'), dream(1, 'done'), dream(2, 'failed')];
+    expect(trashed(dreams, '/dreams/1').map((left) => left.key)).toEqual([0, 2]);
+  });
+
+  it('keeps a dream that has not ended', () => {
+    const dreams = [dream(0, 'dreaming'), dream(1, 'requesting')];
+    expect(trashed(dreams, '/dreams/0')).toEqual(dreams);
   });
 });

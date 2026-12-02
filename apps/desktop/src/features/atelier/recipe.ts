@@ -144,8 +144,12 @@ export function textOf(prompts: readonly string[]): string {
   return prompts.join(` ${PROMPT_SEPARATOR} `);
 }
 
-/** The engine's recipe for a dream, or why the lab cannot make one. */
-export type Recipe = { ok: true; settings: DreamSettings } | { ok: false; problem: string };
+/** A field of the lab whose value the engine would refuse. */
+export type LabField = 'iterations' | 'stepSize' | 'cutouts' | 'cutPower' | 'seed' | 'initWeight';
+
+/** The engine's recipe for a dream, or why the lab cannot make one and which field to fix. */
+export type Recipe =
+  { ok: true; settings: DreamSettings } | { ok: false; problem: string; field: LabField };
 
 /**
  * The engine's recipe for a dream, once every number in the lab is within the bounds of the
@@ -154,21 +158,30 @@ export type Recipe = { ok: true; settings: DreamSettings } | { ok: false; proble
 export function recipe(text: string, size: Shape, lab: Lab, guide: Guide): Recipe {
   const { iterations, stepSize, cutouts, cutPower, seed, initImage, initWeight } = lab;
   if (!isWholeWithin(iterations, guide.iterations)) {
-    return refused(`Iterations must be a whole number from ${spoken(guide.iterations)}.`);
+    return refused(
+      'iterations',
+      `Iterations must be a whole number from ${spoken(guide.iterations)}.`,
+    );
   }
   if (!isAboveZeroUpTo(stepSize, guide.maxStepSize)) {
-    return refused(`Step size must be above 0 and at most ${String(guide.maxStepSize)}.`);
+    return refused(
+      'stepSize',
+      `Step size must be above 0 and at most ${String(guide.maxStepSize)}.`,
+    );
   }
   if (!isWholeWithin(cutouts, guide.cutouts)) {
-    return refused(`Cutouts must be a whole number from ${spoken(guide.cutouts)}.`);
+    return refused('cutouts', `Cutouts must be a whole number from ${spoken(guide.cutouts)}.`);
   }
   if (!isAboveZeroUpTo(cutPower, guide.maxCutPower)) {
-    return refused(`Cut power must be above 0 and at most ${String(guide.maxCutPower)}.`);
+    return refused(
+      'cutPower',
+      `Cut power must be above 0 and at most ${String(guide.maxCutPower)}.`,
+    );
   }
   let startingSeed: number | null = null;
   if (lab.fixedSeed) {
     if (!isSeed(seed)) {
-      return refused('The seed must be a whole number, 0 or more.');
+      return refused('seed', 'The seed must be a whole number, 0 or more.');
     }
     startingSeed = seed;
   }
@@ -176,7 +189,7 @@ export function recipe(text: string, size: Shape, lab: Lab, guide: Guide): Recip
   let imageWeight = 0;
   if (initImage !== null) {
     if (!isAtLeastZero(initWeight)) {
-      return refused('The starting image’s weight must be 0 or more.');
+      return refused('initWeight', 'The starting image’s weight must be 0 or more.');
     }
     imageWeight = initWeight;
   }
@@ -199,8 +212,8 @@ export function recipe(text: string, size: Shape, lab: Lab, guide: Guide): Recip
   };
 }
 
-function refused(problem: string): Recipe {
-  return { ok: false, problem };
+function refused(field: LabField, problem: string): Recipe {
+  return { ok: false, problem, field };
 }
 
 function isWholeWithin(value: Typed, bounds: Bounds): value is number {

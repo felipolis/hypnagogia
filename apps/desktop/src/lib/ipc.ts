@@ -46,6 +46,19 @@ export interface AvailableUpdate {
 /** The web pages the Atelier links to (`links::Link`); their addresses live in Rust. */
 export type Link = 'website' | 'repository';
 
+/** A kind of model, each kept in its own folder (`models::Kind`). */
+export type ModelKind = 'vqgan' | 'clip';
+
+/** An entry of a kind's folder of downloaded models (`models::Downloaded`). */
+export interface DownloadedModel {
+  kind: ModelKind;
+  /** A model's id in the catalog, or whatever else the folder holds. */
+  name: string;
+  bytes: number;
+  /** Whether its download stopped midway; the next dream that needs it resumes it. */
+  partial: boolean;
+}
+
 export const isInstalled = (): Promise<boolean> => invoke('is_installed');
 export const installEngine = (): Promise<void> => invoke('install_engine');
 export const startEngine = (): Promise<void> => invoke('start_engine');
@@ -59,17 +72,30 @@ interface StoredDream extends Omit<SavedDream, 'recipe'> {
 }
 
 export async function listDreams(): Promise<SavedDream[]> {
-  const dreams = await invoke<StoredDream[]>('list_dreams');
+  return withCurrentSettings(await invoke<StoredDream[]>('list_dreams'));
+}
+
+function withCurrentSettings(dreams: StoredDream[]): SavedDream[] {
   return dreams.map((saved) => ({
     ...saved,
     recipe: { ...saved.recipe, settings: currentSettings(saved.recipe.settings) },
   }));
 }
 
+/** Moves a saved dream's folder to the system's trash; resolves to the dreams left. */
+export async function trashDream(folder: string): Promise<SavedDream[]> {
+  return withCurrentSettings(await invoke<StoredDream[]>('trash_dream', { folder }));
+}
+
 /** Shows a file or folder of a dream; anything outside the dreams folder is refused. */
 export const reveal = (path: string): Promise<void> => invoke('reveal', { path });
 export const revealLogs = (): Promise<void> => invoke('reveal_logs');
 export const openLink = (link: Link): Promise<void> => invoke('open_link', { link });
+
+export const listModels = (): Promise<DownloadedModel[]> => invoke('list_models');
+/** Removes a downloaded model; resolves to what is left. */
+export const removeModel = (kind: ModelKind, name: string): Promise<DownloadedModel[]> =>
+  invoke('remove_model', { kind, name });
 
 export const getSettings = (): Promise<Settings> => invoke('get_settings');
 /** Asks the user for a dreams folder; null when they close the dialog without choosing. */
