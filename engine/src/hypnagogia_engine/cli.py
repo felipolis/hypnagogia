@@ -18,7 +18,7 @@ from pydantic import ValidationError
 
 from hypnagogia_engine.catalog import UnknownModelError, load_catalog
 from hypnagogia_engine.dreaming.dreamer import Dreamer, best_device
-from hypnagogia_engine.dreaming.prompts import PromptError, parse_prompts
+from hypnagogia_engine.dreaming.prompts import parse_prompts
 from hypnagogia_engine.dreaming.quality import QUALITIES, Quality
 from hypnagogia_engine.dreaming.settings import (
     DEFAULT_CUT_POWER,
@@ -235,6 +235,6 @@ def main() -> None:
     arguments = parser.parse_args()
     try:
         arguments.handler(arguments, ModelStore(arguments.models))
-    except (PromptError, UnknownModelError, ValidationError) as error:
+    except (UnknownModelError, ValidationError) as error:
         # Settings that cannot be dreamed are a mistake in the command, not a crash.
         parser.error(str(error))

@@ -22,7 +22,6 @@ def _refused(
 @pytest.mark.parametrize(
     ("command", "explanation"),
     [
-        (["a photo: sunset"], "a photo: sunset"),
         (["", "--init-image", "start.png"], "at least one prompt"),
         (["a lighthouse", "--size", "32x32"], "width"),
         (["a lighthouse", "--vqgan", "wikiart-16384"], "invalid choice"),

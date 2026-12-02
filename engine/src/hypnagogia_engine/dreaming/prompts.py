@@ -3,7 +3,8 @@
 The syntax and the spherical distance come from Katherine Crowson's VQGAN+CLIP notebook
 (MIT, see `LICENSES/vqgan-clip.txt`): prompts are separated by `|`, and each may end in
 `:weight` and `:stop`, so `a dark forest:1 | fog:-0.5` asks for a forest and steers away
-from fog.
+from fog. Only numbers count as a weight or a stop: a colon followed by words is part of the
+text, so `Studio Ghibli: a forest` is one prompt (2021's notebooks stopped with an error).
 """
 
 import math
@@ -22,10 +23,8 @@ FIELD_SEPARATOR = ":"
 DEFAULT_WEIGHT = 1.0
 # Never stop pulling towards the prompt, however close the image gets.
 DEFAULT_STOP = -math.inf
-
-
-class PromptError(ValueError):
-    """A prompt's weight or stop is not a number."""
+# A prompt ends in at most two numbers: its weight, then its stop.
+MAX_NUMBERS = 2
 
 
 @dataclass(frozen=True)
@@ -41,28 +40,38 @@ class WeightedPrompt:
 
     @classmethod
     def parse(cls, source: str) -> "WeightedPrompt":
-        """Read `text`, `text:weight` or `text:weight:stop`."""
-        text, *numbers = source.rsplit(FIELD_SEPARATOR, 2)
-        try:
-            values = [float(number) for number in numbers]
-        except ValueError as error:
-            message = (
-                f"In the prompt {source.strip()!r}, what follows {FIELD_SEPARATOR!r} must be "
-                "a number: a weight, then a stop."
-            )
-            raise PromptError(message) from error
-        weight = values[0] if values else DEFAULT_WEIGHT
-        stop = values[1] if len(values) > 1 else DEFAULT_STOP
+        """Read `text`, `text:weight` or `text:weight:stop`; other colons are text."""
+        text, numbers = _trailing_numbers(source)
+        weight = numbers[0] if numbers else DEFAULT_WEIGHT
+        stop = numbers[1] if len(numbers) > 1 else DEFAULT_STOP
         return cls(text.strip(), weight, stop)
 
     def __str__(self) -> str:
         """The prompt written back in the syntax `parse` reads."""
         fields = [self.text]
-        if self.weight != DEFAULT_WEIGHT or self.stop != DEFAULT_STOP:
+        # A text ending in `:9` would read back as a weight of 9: written with both of its
+        # numbers, it reads back whole, since a prompt ends in at most two.
+        both = bool(_trailing_numbers(self.text)[1])
+        if both or self.weight != DEFAULT_WEIGHT or self.stop != DEFAULT_STOP:
             fields.append(_number(self.weight))
-        if self.stop != DEFAULT_STOP:
+        if both or self.stop != DEFAULT_STOP:
             fields.append(_number(self.stop))
         return FIELD_SEPARATOR.join(fields)
+
+
+def _trailing_numbers(source: str) -> tuple[str, list[float]]:
+    """`source`'s text, and the numbers after its last colons, weight first."""
+    text = source
+    numbers: list[float] = []
+    while len(numbers) < MAX_NUMBERS and FIELD_SEPARATOR in text:
+        rest, _, field = text.rpartition(FIELD_SEPARATOR)
+        try:
+            number = float(field)
+        except ValueError:
+            break
+        numbers.insert(0, number)
+        text = rest
+    return text, numbers
 
 
 def _number(value: float) -> str:

@@ -3,12 +3,7 @@ import math
 import pytest
 import torch
 
-from hypnagogia_engine.dreaming.prompts import (
-    PromptError,
-    PromptLoss,
-    WeightedPrompt,
-    parse_prompts,
-)
+from hypnagogia_engine.dreaming.prompts import PromptLoss, WeightedPrompt, parse_prompts
 
 
 @pytest.mark.parametrize(
@@ -44,9 +39,23 @@ def test_writes_numbers_back_exactly(prompt: WeightedPrompt) -> None:
     assert WeightedPrompt.parse(str(prompt)) == prompt
 
 
-def test_names_the_prompt_whose_weight_is_not_a_number() -> None:
-    with pytest.raises(PromptError, match="a photo: sunset"):
-        parse_prompts("a lighthouse | a photo: sunset")
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("Studio Ghibli: a forest", WeightedPrompt("Studio Ghibli: a forest")),
+        ("a photo: sunset:0.5", WeightedPrompt("a photo: sunset", 0.5)),
+        ("ratio 16:9 sunset", WeightedPrompt("ratio 16:9 sunset")),
+        ("a:b:c:2", WeightedPrompt("a:b:c", 2.0)),
+    ],
+)
+def test_a_colon_followed_by_words_is_text(source: str, expected: WeightedPrompt) -> None:
+    assert WeightedPrompt.parse(source) == expected
+
+
+@pytest.mark.parametrize("text", ["a widescreen 16:9", "chapter 1:2", "Studio Ghibli: a forest"])
+def test_writes_back_a_text_with_colons_whole(text: str) -> None:
+    prompt = WeightedPrompt(text)
+    assert WeightedPrompt.parse(str(prompt)) == prompt
 
 
 def test_never_stops_pulling_by_default() -> None:
