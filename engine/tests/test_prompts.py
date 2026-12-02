@@ -3,7 +3,12 @@ import math
 import pytest
 import torch
 
-from hypnagogia_engine.dreaming.prompts import PromptLoss, WeightedPrompt, parse_prompts
+from hypnagogia_engine.dreaming.prompts import (
+    PromptError,
+    PromptLoss,
+    WeightedPrompt,
+    parse_prompts,
+)
 
 
 @pytest.mark.parametrize(
@@ -29,6 +34,19 @@ def test_reads_every_prompt_of_a_line() -> None:
 @pytest.mark.parametrize("source", ["a lighthouse", "fog:-0.5", "eyes:2:0.8", "glow:1:0.3"])
 def test_writes_prompts_back_in_their_syntax(source: str) -> None:
     assert str(WeightedPrompt.parse(source)) == source
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [WeightedPrompt("fog", 0.123456789), WeightedPrompt("eyes", 1e-7, -2.5e10)],
+)
+def test_writes_numbers_back_exactly(prompt: WeightedPrompt) -> None:
+    assert WeightedPrompt.parse(str(prompt)) == prompt
+
+
+def test_names_the_prompt_whose_weight_is_not_a_number() -> None:
+    with pytest.raises(PromptError, match="a photo: sunset"):
+        parse_prompts("a lighthouse | a photo: sunset")
 
 
 def test_never_stops_pulling_by_default() -> None:

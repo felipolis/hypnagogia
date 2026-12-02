@@ -24,6 +24,10 @@ DEFAULT_WEIGHT = 1.0
 DEFAULT_STOP = -math.inf
 
 
+class PromptError(ValueError):
+    """A prompt's weight or stop is not a number."""
+
+
 @dataclass(frozen=True)
 class WeightedPrompt:
     """One prompt: what to aim for, how hard, and how close is close enough.
@@ -39,7 +43,14 @@ class WeightedPrompt:
     def parse(cls, source: str) -> "WeightedPrompt":
         """Read `text`, `text:weight` or `text:weight:stop`."""
         text, *numbers = source.rsplit(FIELD_SEPARATOR, 2)
-        values = [float(number) for number in numbers]
+        try:
+            values = [float(number) for number in numbers]
+        except ValueError as error:
+            message = (
+                f"In the prompt {source.strip()!r}, what follows {FIELD_SEPARATOR!r} must be "
+                "a number: a weight, then a stop."
+            )
+            raise PromptError(message) from error
         weight = values[0] if values else DEFAULT_WEIGHT
         stop = values[1] if len(values) > 1 else DEFAULT_STOP
         return cls(text.strip(), weight, stop)
@@ -48,10 +59,15 @@ class WeightedPrompt:
         """The prompt written back in the syntax `parse` reads."""
         fields = [self.text]
         if self.weight != DEFAULT_WEIGHT or self.stop != DEFAULT_STOP:
-            fields.append(f"{self.weight:g}")
+            fields.append(_number(self.weight))
         if self.stop != DEFAULT_STOP:
-            fields.append(f"{self.stop:g}")
+            fields.append(_number(self.stop))
         return FIELD_SEPARATOR.join(fields)
+
+
+def _number(value: float) -> str:
+    """The shortest text that reads back as exactly `value`: `2`, `-0.5`, `0.123456789`."""
+    return str(int(value)) if value.is_integer() else repr(value)
 
 
 def _from_text(value: object) -> object:

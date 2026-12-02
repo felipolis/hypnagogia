@@ -4,7 +4,12 @@ The same API serves the command line, the Colab notebook and the desktop Atelier
 
     catalog = load_catalog()
     dreamer = Dreamer(catalog, ModelStore(models_folder), best_device())
-    dream = dreamer.dream(DreamSettings(prompts=parse_prompts("a lighthouse"), ...))
+    settings = DreamSettings(
+        prompts=parse_prompts("a lighthouse"),
+        vqgan=catalog.defaults.vqgan,
+        perceptors=(catalog.defaults.perceptor,),
+    )
+    dream = dreamer.dream(settings)
     with Recorder(folder, dream.width, dream.height, settings.iterations) as recorder:
         for step in dream.steps:
             recorder.add(step)
@@ -13,7 +18,7 @@ The same API serves the command line, the Colab notebook and the desktop Atelier
 
 from hypnagogia_engine.catalog import Catalog, load_catalog
 from hypnagogia_engine.dreaming.dreamer import Dream, Dreamer, DreamStep, best_device
-from hypnagogia_engine.dreaming.prompts import WeightedPrompt, parse_prompts
+from hypnagogia_engine.dreaming.prompts import PromptError, WeightedPrompt, parse_prompts
 from hypnagogia_engine.dreaming.quality import QUALITIES, Quality, QualityPreset
 from hypnagogia_engine.dreaming.settings import DreamSettings
 from hypnagogia_engine.recording import Recorder, Recording
@@ -27,6 +32,7 @@ __all__ = [
     "DreamStep",
     "Dreamer",
     "ModelStore",
+    "PromptError",
     "Quality",
     "QualityPreset",
     "Recorder",

@@ -36,7 +36,9 @@ class PerceptorEntry(_Entry):
     name: str
     # The model's name in OpenCLIP, which loads OpenAI's original weights.
     architecture: str
-    # The side of the square images it judges, in pixels, which is the smallest cutout.
+    # The side of the square images it judges, in pixels, which is the smallest cutout. A
+    # dream takes it from the loaded model; it is listed here for the website, which shows
+    # cutouts without loading CLIP, and a test keeps the two equal.
     input_size: int
 
 

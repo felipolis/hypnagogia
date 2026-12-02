@@ -61,6 +61,7 @@ class Recorder:
             video=folder / VIDEO_NAME, image=folder / IMAGE_NAME, recipe=folder / RECIPE_NAME
         )
         self._last: DreamStep | None = None
+        self._recorded = 0
         self._encoder = subprocess.Popen(  # noqa: S603 - the bundled ffmpeg, fixed arguments.
             [
                 imageio_ffmpeg.get_ffmpeg_exe(),
@@ -79,6 +80,8 @@ class Recorder:
                 str(self._paths.video),
             ],
             stdin=subprocess.PIPE,
+            # The service's standard output carries its protocol alone.
+            stdout=subprocess.DEVNULL,
         )  # fmt: skip
 
     def __enter__(self) -> Self:
@@ -92,8 +95,15 @@ class Recorder:
         traceback: TracebackType | None,
     ) -> None:
         """Stop the encoder, even when the dream failed."""
-        self._stdin.close()
-        self._encoder.wait()
+        try:
+            self._end_input()
+        except RuntimeError:
+            # When the dream failed, its own error is the one to report, and the video it
+            # leaves unfinished is not kept; otherwise the encoder's failure is the error.
+            if error is None:
+                raise
+        finally:
+            self._encoder.wait()
 
     @property
     def _stdin(self) -> IO[bytes]:
@@ -103,23 +113,50 @@ class Recorder:
             raise RuntimeError(message)
         return stdin
 
+    @property
+    def recorded(self) -> int:
+        """How many steps the video holds so far."""
+        return self._recorded
+
     def add(self, step: DreamStep) -> None:
         """Append a step's frame to the video."""
-        self._stdin.write(step.frame.numpy().tobytes())
+        try:
+            self._stdin.write(step.frame.numpy().tobytes())
+        except OSError as error:
+            # The pipe breaks when ffmpeg has stopped; its exit code says it failed.
+            raise RuntimeError(self._encoding_failed()) from error
         self._last = step
+        self._recorded += 1
 
     def finish(self, settings: DreamSettings, width: int, height: int) -> Recording:
-        """Close the video and save the final image and the recipe."""
+        """Close the video and save the final image and the recipe.
+
+        The recipe records the iterations that made the final image, which are fewer than
+        `settings` asks for when the dream was stopped early, so it dreams this very image.
+        """
         if self._last is None:
             message = "A dream needs at least one step to be saved."
             raise RuntimeError(message)
-        self._stdin.close()
+        self._end_input()
         if self._encoder.wait() != 0:
-            message = f"ffmpeg could not encode {self._paths.video}."
-            raise RuntimeError(message)
+            raise RuntimeError(self._encoding_failed())
         Image.fromarray(self._last.frame.numpy()).save(self._paths.image)
-        recipe = Recipe(settings=settings, width=width, height=height, final_loss=self._last.loss)
+        made = settings.model_copy(update={"iterations": self._last.iteration + 1})
+        recipe = Recipe(settings=made, width=width, height=height, final_loss=self._last.loss)
         self._paths.recipe.write_text(
             recipe.model_dump_json(by_alias=True, indent=JSON_INDENT), encoding="utf-8"
         )
         return self._paths
+
+    def _end_input(self) -> None:
+        """Close ffmpeg's input, so it finishes the video."""
+        try:
+            self._stdin.close()
+        except OSError as error:
+            # Frames were still waiting in the pipe, and ffmpeg had stopped reading them.
+            raise RuntimeError(self._encoding_failed()) from error
+
+    def _encoding_failed(self) -> str:
+        """Why the video could not be made, once ffmpeg has stopped and logged its reason."""
+        code = self._encoder.wait()
+        return f"ffmpeg could not encode {self._paths.video} (exit code {code})."

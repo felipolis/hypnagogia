@@ -8,9 +8,11 @@ for. When the requests end (the Atelier closed), the service finishes and return
 import base64
 import io
 import json
+import logging
 import platform
 import threading
 from collections import deque
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Protocol, TextIO
 
@@ -42,6 +44,11 @@ from hypnagogia_engine.service.messages import (
 PREVIEW_FORMAT = "JPEG"
 PREVIEW_QUALITY = 85
 PREVIEW_DATA_URL = "data:image/jpeg;base64,"
+MEMORY_MESSAGE = "This dream needs more memory than the graphics card has."
+
+# Standard error is the service's log: a failure's traceback goes there, while the event
+# that reports it carries its message.
+_logger = logging.getLogger(__name__)
 
 
 class Dreams(Protocol):
@@ -75,22 +82,29 @@ def preview(step: DreamStep) -> str:
 
 
 class _Queue:
-    """The dreams waiting their turn, and which ones were cancelled."""
+    """The dreams waiting their turn, the one under way, and which of them were cancelled."""
 
     def __init__(self) -> None:
         self._waiting: deque[DreamRequest] = deque()
+        self._running: str | None = None
         self._cancelled: set[str] = set()
         self._closed = False
         self._changed = threading.Condition()
 
-    def put(self, request: DreamRequest) -> None:
+    def put(self, request: DreamRequest) -> bool:
+        """Queue a dream; False if a dream with its id is already waiting or under way."""
         with self._changed:
+            if self._holds(request.id):
+                return False
             self._waiting.append(request)
             self._changed.notify()
+            return True
 
     def cancel(self, dream_id: str) -> None:
+        """Cancel a dream that is waiting or under way; one that has ended has nothing left."""
         with self._changed:
-            self._cancelled.add(dream_id)
+            if self._holds(dream_id):
+                self._cancelled.add(dream_id)
 
     def close(self) -> None:
         with self._changed:
@@ -101,11 +115,31 @@ class _Queue:
         with self._changed:
             return dream_id in self._cancelled
 
+    @property
+    def running(self) -> str | None:
+        """The id of the dream under way, if one is."""
+        with self._changed:
+            return self._running
+
     def next(self) -> DreamRequest | None:
         """The next dream, waiting for one; None once requests have ended and none is left."""
         with self._changed:
             self._changed.wait_for(lambda: self._waiting or self._closed)
-            return self._waiting.popleft() if self._waiting else None
+            if not self._waiting:
+                return None
+            request = self._waiting.popleft()
+            self._running = request.id
+            return request
+
+    def finish(self, dream_id: str) -> None:
+        """Forget a dream once it has been served, so its id can be asked for again."""
+        with self._changed:
+            self._running = None
+            self._cancelled.discard(dream_id)
+
+    def _holds(self, dream_id: str) -> bool:
+        """Whether a dream with this id is waiting or under way; the caller holds the lock."""
+        return dream_id == self._running or any(request.id == dream_id for request in self._waiting)
 
 
 class Server:
@@ -115,7 +149,6 @@ class Server:
         self._events = events
         self._writing = threading.Lock()
         self._queue = _Queue()
-        self._current: str | None = None
 
     def send(self, event: Event) -> None:
         """Write one event, whole, on its own line."""
@@ -126,24 +159,37 @@ class Server:
 
     def report_download(self, done: int, total: int) -> None:
         """Pass a model download's progress on, for the dream that needs the model."""
-        if self._current is not None:
-            self.send(DownloadEvent(id=self._current, done_bytes=done, total_bytes=total))
+        dream_id = self._queue.running
+        if dream_id is not None:
+            self.send(DownloadEvent(id=dream_id, done_bytes=done, total_bytes=total))
 
-    def run(self, requests: TextIO, dreams: Dreams, device: Device) -> None:
-        """Serve until the requests end."""
+    def run(self, requests: Iterable[bytes], dreams: Dreams, device: Device) -> None:
+        """Serve requests, one JSON object per line, until they end."""
         self.send(ReadyEvent(device=device))
         reader = threading.Thread(target=self._read, args=(requests,), name="requests", daemon=True)
         reader.start()
         while (request := self._queue.next()) is not None:
-            self._serve(request, dreams)
+            try:
+                self._serve(request, dreams)
+            finally:
+                self._queue.finish(request.id)
 
-    def _read(self, requests: TextIO) -> None:
-        for line in requests:
-            if line.strip():
-                self._accept(line)
-        self._queue.close()
+    def _read(self, requests: Iterable[bytes]) -> None:
+        # Lines stay bytes until they are validated, so one that is not UTF-8 fails on its
+        # own, as a broken request, instead of ending the stream.
+        try:
+            for line in requests:
+                if line.strip():
+                    self._accept(line)
+        except OSError as error:
+            _logger.exception("Could not read the requests")
+            message = f"The engine could not read its requests and takes no new ones: {error}"
+            self.send(FailedEvent(id=None, reason=FailureReason.ERROR, message=message))
+        finally:
+            # However the requests ended, the dreams already asked for are still served.
+            self._queue.close()
 
-    def _accept(self, line: str) -> None:
+    def _accept(self, line: bytes) -> None:
         try:
             request = REQUEST.validate_json(line)
         except ValidationError as error:
@@ -153,7 +199,11 @@ class Server:
             return
         match request:
             case DreamRequest():
-                self._queue.put(request)
+                if not self._queue.put(request):
+                    message = f"A dream with the id {request.id!r} is already waiting or under way."
+                    self.send(
+                        FailedEvent(id=request.id, reason=FailureReason.REQUEST, message=message)
+                    )
             case CancelRequest():
                 self._queue.cancel(request.id)
 
@@ -161,32 +211,35 @@ class Server:
         if self._queue.is_cancelled(request.id):
             self.send(CancelledEvent(id=request.id))
             return
-        self._current = request.id
         ran_out = False
         try:
             self._dream(request, dreams)
         except torch.OutOfMemoryError:
             ran_out = True
-        except (OSError, RuntimeError, ValueError) as error:
-            self.send(FailedEvent(id=request.id, reason=FailureReason.ERROR, message=str(error)))
-        finally:
-            self._current = None
+        except Exception as error:
+            # Any failure ends this dream, never the service: the Atelier hears why, the log
+            # keeps the traceback, and the next dream is served.
+            _logger.exception("Dream %s failed", request.id)
+            self._discard(request)
+            message = f"{type(error).__name__}: {error}"
+            self.send(FailedEvent(id=request.id, reason=FailureReason.ERROR, message=message))
         if ran_out:
             # Free what the dream took, so a smaller one can follow. Only after the except
             # clause: until it ends, the exception keeps the dream's tensors alive (PyTorch
             # FAQ, "My out of memory exception handler can't allocate memory").
             torch.cuda.empty_cache()
+            self._discard(request)
             self.send(
-                FailedEvent(
-                    id=request.id,
-                    reason=FailureReason.MEMORY,
-                    message="This dream needs more memory than the graphics card has.",
-                )
+                FailedEvent(id=request.id, reason=FailureReason.MEMORY, message=MEMORY_MESSAGE)
             )
 
     def _dream(self, request: DreamRequest, dreams: Dreams) -> None:
         settings = request.settings
         dream = dreams.dream(settings)
+        # Loading the models can take a while; a dream cancelled meanwhile never starts.
+        if self._queue.is_cancelled(request.id):
+            self.send(CancelledEvent(id=request.id))
+            return
         self.send(
             StartedEvent(
                 id=request.id,
@@ -215,7 +268,7 @@ class Server:
                     settings.model_copy(update={"seed": dream.seed}), dream.width, dream.height
                 )
         if cancelled:
-            _discard(request.folder)
+            self._discard(request)
             self.send(CancelledEvent(id=request.id))
             return
         self.send(
@@ -227,19 +280,30 @@ class Server:
             )
         )
 
+    def _discard(self, request: DreamRequest) -> None:
+        """Remove what a dream that is not kept wrote; a file left behind is logged."""
+        try:
+            _discard(request.folder)
+        except OSError:
+            _logger.exception("Could not remove the files of dream %s", request.id)
 
-def _id_of(line: str) -> str | None:
+
+def _id_of(line: bytes) -> str | None:
     """The id of a request that failed to validate, when it has a readable one."""
     try:
         message = json.loads(line)
-    except json.JSONDecodeError:
+    except ValueError:
+        # Not JSON, or not even text (`UnicodeDecodeError`): there is no id to read.
         return None
     dream_id = message.get("id") if isinstance(message, dict) else None
     return dream_id if isinstance(dream_id, str) else None
 
 
 def _discard(folder: Path) -> None:
-    """Remove what a cancelled dream wrote, then its folder if nothing else is in it."""
+    """Remove what a dream wrote, then its folder if nothing else is in it."""
+    if not folder.is_dir():
+        # The dream ended before its folder was made.
+        return
     for name in (VIDEO_NAME, IMAGE_NAME, RECIPE_NAME):
         (folder / name).unlink(missing_ok=True)
     if not any(folder.iterdir()):

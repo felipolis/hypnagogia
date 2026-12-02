@@ -14,10 +14,11 @@ from pathlib import Path
 
 import torch
 from platformdirs import user_data_path
+from pydantic import ValidationError
 
-from hypnagogia_engine.catalog import load_catalog
+from hypnagogia_engine.catalog import UnknownModelError, load_catalog
 from hypnagogia_engine.dreaming.dreamer import Dreamer, best_device
-from hypnagogia_engine.dreaming.prompts import parse_prompts
+from hypnagogia_engine.dreaming.prompts import PromptError, parse_prompts
 from hypnagogia_engine.dreaming.quality import QUALITIES, Quality
 from hypnagogia_engine.dreaming.settings import (
     DEFAULT_CUT_POWER,
@@ -66,7 +67,12 @@ def _parser() -> argparse.ArgumentParser:
     dream.set_defaults(handler=_dream)
     dream.add_argument("prompts", help='prompts separated by "|", each maybe ending in :weight')
     dream.add_argument("--out", type=Path, required=True, help="the folder to save the dream in")
-    dream.add_argument("--vqgan", default=catalog.defaults.vqgan)
+    dream.add_argument(
+        "--vqgan",
+        default=catalog.defaults.vqgan,
+        choices=[entry.id for entry in catalog.vqgans],
+        help="the VQGAN that paints (default: %(default)s)",
+    )
     dream.add_argument(
         "--quality",
         type=Quality,
@@ -76,6 +82,7 @@ def _parser() -> argparse.ArgumentParser:
     dream.add_argument(
         "--perceptor",
         nargs="+",
+        choices=[entry.id for entry in catalog.perceptors],
         help=f"the CLIP models that judge together (default: {catalog.defaults.perceptor})",
     )
     dream.add_argument("--size", type=_size, default=(DEFAULT_SIDE, DEFAULT_SIDE))
@@ -175,7 +182,10 @@ def _batch(arguments: argparse.Namespace, store: ModelStore) -> None:
             print(f"[{number}/{len(recipes)}] {name}: already dreamed")
             continue
         print(f"[{number}/{len(recipes)}] {name}")
-        settings = DreamSettings.model_validate_json(recipe.read_text(encoding="utf-8"))
+        try:
+            settings = DreamSettings.model_validate_json(recipe.read_text(encoding="utf-8"))
+        except ValidationError as error:
+            sys.exit(f"{recipe} is not a recipe that can be dreamed:\n{error}")
         if not _record_if_it_fits(dreamer, settings, folder):
             # The next recipes may use smaller models: go on with them.
             too_large.append(name)
@@ -221,5 +231,10 @@ def _record(dreamer: Dreamer, settings: DreamSettings, folder: Path) -> None:
 
 def main() -> None:
     """Run the command line."""
-    arguments = _parser().parse_args()
-    arguments.handler(arguments, ModelStore(arguments.models))
+    parser = _parser()
+    arguments = parser.parse_args()
+    try:
+        arguments.handler(arguments, ModelStore(arguments.models))
+    except (PromptError, UnknownModelError, ValidationError) as error:
+        # Settings that cannot be dreamed are a mistake in the command, not a crash.
+        parser.error(str(error))

@@ -18,12 +18,17 @@ DEFAULT_SIDE = 400
 MIN_SIDE = 64
 MAX_SIDE = 2048
 DEFAULT_ITERATIONS = 300
+MIN_ITERATIONS = 1
 MAX_ITERATIONS = 5000
 DEFAULT_STEP_SIZE = 0.1
+MAX_STEP_SIZE = 1.0
 DEFAULT_CUTOUTS = 64
+MIN_CUTOUTS = 1
 MAX_CUTOUTS = 256
 DEFAULT_CUT_POWER = 1.0
 MAX_CUT_POWER = 10.0
+# The largest seed `torch.manual_seed` accepts: an unsigned 64-bit integer.
+MAX_SEED = 2**64 - 1
 
 Side = Annotated[int, Field(ge=MIN_SIDE, le=MAX_SIDE)]
 
@@ -43,13 +48,13 @@ class DreamSettings(BaseModel):
     perceptors: tuple[str, ...] = Field(min_length=1)
     width: Side = DEFAULT_SIDE
     height: Side = DEFAULT_SIDE
-    iterations: Annotated[int, Field(ge=1, le=MAX_ITERATIONS)] = DEFAULT_ITERATIONS
+    iterations: Annotated[int, Field(ge=MIN_ITERATIONS, le=MAX_ITERATIONS)] = DEFAULT_ITERATIONS
     # How far the latents move at each step: the optimizer's learning rate.
-    step_size: Annotated[float, Field(gt=0, le=1)] = DEFAULT_STEP_SIZE
-    cutouts: Annotated[int, Field(ge=1, le=MAX_CUTOUTS)] = DEFAULT_CUTOUTS
+    step_size: Annotated[float, Field(gt=0, le=MAX_STEP_SIZE)] = DEFAULT_STEP_SIZE
+    cutouts: Annotated[int, Field(ge=MIN_CUTOUTS, le=MAX_CUTOUTS)] = DEFAULT_CUTOUTS
     cut_power: Annotated[float, Field(gt=0, le=MAX_CUT_POWER)] = DEFAULT_CUT_POWER
     # None picks a random seed; the dream reports the one it used.
-    seed: Annotated[int, Field(ge=0)] | None = None
+    seed: Annotated[int, Field(ge=0, le=MAX_SEED)] | None = None
     init_image: Path | None = None
     # How strongly the dream stays close to the initial image.
     init_weight: Annotated[float, Field(ge=0)] = 0.0
@@ -69,9 +74,11 @@ class DreamSettings(BaseModel):
         return data
 
     @model_validator(mode="after")
-    def _has_a_subject(self) -> Self:
-        if not self.prompts and self.init_image is None:
-            message = "A dream needs at least one prompt or an initial image."
+    def _has_a_prompt(self) -> Self:
+        # The prompts are all the critics judge by: an initial image only sets where the
+        # dream starts, so on its own it leaves nothing to dream towards.
+        if not self.prompts:
+            message = "A dream needs at least one prompt: an initial image alone cannot steer it."
             raise ValueError(message)
         return self
 

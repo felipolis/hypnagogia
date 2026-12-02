@@ -31,6 +31,10 @@ class ChecksumError(RuntimeError):
     """A downloaded file is not the one that was pinned."""
 
 
+class DownloadError(OSError):
+    """A file could not be downloaded: the host refused it or could not be reached."""
+
+
 def ensure_file(
     remote: RemoteFile,
     destination: Path,
@@ -47,11 +51,15 @@ def ensure_file(
         return destination
     destination.parent.mkdir(parents=True, exist_ok=True)
     partial = destination.with_name(destination.name + PARTIAL_SUFFIX)
-    if client is not None:
-        _download(client, remote, partial, progress)
-    else:
-        with httpx.Client(follow_redirects=True, timeout=TIMEOUT_SECONDS) as http:
-            _download(http, remote, partial, progress)
+    try:
+        if client is not None:
+            _download(client, remote, partial, progress)
+        else:
+            with httpx.Client(follow_redirects=True, timeout=TIMEOUT_SECONDS) as http:
+                _download(http, remote, partial, progress)
+    except httpx.HTTPError as error:
+        message = f"Could not download {destination} from {remote.url.host}: {error}"
+        raise DownloadError(message) from error
     digest = _sha256(partial)
     if digest != remote.sha256:
         partial.unlink()

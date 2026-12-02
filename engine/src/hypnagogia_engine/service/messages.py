@@ -24,6 +24,9 @@ from hypnagogia_engine.dreaming.settings import (
     MAX_CUTOUTS,
     MAX_ITERATIONS,
     MAX_SIDE,
+    MAX_STEP_SIZE,
+    MIN_CUTOUTS,
+    MIN_ITERATIONS,
     MIN_SIDE,
     DreamSettings,
 )
@@ -37,7 +40,11 @@ class _Message(BaseModel):
 
 
 class DreamRequest(_Message):
-    """Dream these settings into this folder."""
+    """Dream these settings into this folder.
+
+    The id must not be one of a dream still waiting or under way; once a dream has ended,
+    its id may be used again.
+    """
 
     type: Literal["dream"] = "dream"
     id: str
@@ -90,6 +97,7 @@ class Guide(_Message):
     iterations: Bounds
     cutouts: Bounds
     step_size: float
+    max_step_size: float
     cut_power: float
     max_cut_power: float
     # Text2Art's qualities, from quickest to finest.
@@ -98,9 +106,10 @@ class Guide(_Message):
 
 GUIDE = Guide(
     side=Bounds(minimum=MIN_SIDE, maximum=MAX_SIDE, default=DEFAULT_SIDE),
-    iterations=Bounds(minimum=1, maximum=MAX_ITERATIONS, default=DEFAULT_ITERATIONS),
-    cutouts=Bounds(minimum=1, maximum=MAX_CUTOUTS, default=DEFAULT_CUTOUTS),
+    iterations=Bounds(minimum=MIN_ITERATIONS, maximum=MAX_ITERATIONS, default=DEFAULT_ITERATIONS),
+    cutouts=Bounds(minimum=MIN_CUTOUTS, maximum=MAX_CUTOUTS, default=DEFAULT_CUTOUTS),
     step_size=DEFAULT_STEP_SIZE,
+    max_step_size=MAX_STEP_SIZE,
     cut_power=DEFAULT_CUT_POWER,
     max_cut_power=MAX_CUT_POWER,
     qualities=QUALITIES,

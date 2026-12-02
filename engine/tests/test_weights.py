@@ -4,7 +4,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from hypnagogia_engine.weights import ChecksumError, RemoteFile, ensure_file
+from hypnagogia_engine.weights import ChecksumError, DownloadError, RemoteFile, ensure_file
 
 CONTENT = b"codebook" * 1000
 URL = "https://models.test/model.ckpt"
@@ -49,6 +49,15 @@ def test_keeps_no_file_whose_checksum_is_wrong(tmp_path: Path) -> None:
         ensure_file(_remote(), destination, client=_serving(b"tampered" * 1000))
     assert not destination.exists()
     assert not (tmp_path / "model.ckpt.part").exists()
+
+
+def test_says_which_file_could_not_be_downloaded(tmp_path: Path) -> None:
+    def refuse(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(httpx.codes.NOT_FOUND)
+
+    refusing = httpx.Client(transport=httpx.MockTransport(refuse))
+    with pytest.raises(DownloadError, match=r"model\.ckpt from models\.test"):
+        ensure_file(_remote(), tmp_path / "model.ckpt", client=refusing)
 
 
 def test_does_not_download_what_is_already_there(tmp_path: Path) -> None:
