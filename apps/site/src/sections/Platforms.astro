@@ -1,14 +1,14 @@
 ---
 /**
  * Every system the Atelier runs on: what it needs there, its installers (filled in from the
- * latest release by `scripts/download.ts`), and what to expect the first time.
+ * latest release by `scripts/platforms.ts`), and what to expect the first time.
  */
 import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
 import { faApple, faLinux, faWindows } from '@fortawesome/free-brands-svg-icons';
 import type { Platform } from '@hypnagogia/releases';
 
 import Icon from '../components/Icon.astro';
-import { LATEST_RELEASE_URL } from '../site';
+import { DOWNLOADS_ID, LATEST_RELEASE_URL } from '../site';
 
 interface Card {
   platform: Platform;
@@ -49,9 +49,9 @@ const CARDS: readonly Card[] = [
 ];
 ---
 
-<section class="container platforms" id="downloads" aria-labelledby="downloads-title">
+<section class="container platforms" id={DOWNLOADS_ID} aria-labelledby={`${DOWNLOADS_ID}-title`}>
   <header data-reveal>
-    <h2 id="downloads-title">
+    <h2 id={`${DOWNLOADS_ID}-title`}>
       For every <em>desk</em>
     </h2>
     <p>
@@ -80,6 +80,16 @@ const CARDS: readonly Card[] = [
     ))}
   </ul>
 </section>
+
+<script>
+  import { wirePlatforms } from '../scripts/platforms';
+
+  wirePlatforms().catch((error: unknown) => {
+    // GitHub is unreachable or rate-limited, or nothing is released yet: every card keeps
+    // linking to the release page.
+    console.warn('Could not list the installers of the latest release.', error);
+  });
+</script>
 
 <style>
   .platforms {

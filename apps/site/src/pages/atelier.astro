@@ -7,7 +7,7 @@ import Icon from '../components/Icon.astro';
 import PageIntro from '../components/PageIntro.astro';
 import Page from '../layouts/Page.astro';
 import Platforms from '../sections/Platforms.astro';
-import { COLAB_ATELIER, REPOSITORY } from '../site';
+import { COLAB_ATELIER, DOWNLOADS_ID, REPOSITORY } from '../site';
 
 const INSTALL = [
   `git clone ${REPOSITORY}.git`,
@@ -24,7 +24,7 @@ const SETTINGS = [
   },
   {
     name: 'Quality',
-    text: 'Text2Art’s sketch, normal and fine: more steps, and more critics judging together. It sets the critics, iterations and cutouts below.',
+    text: 'Sketch, normal or fine: Text2Art’s draft, normal and better, with more steps and more critics judging together. It sets the critics, iterations and cutouts below.',
   },
   {
     name: 'Painter',
@@ -98,7 +98,7 @@ const SETTINGS = [
         every dream with its recipe.
       </p>
       <DownloadButton />
-      <a class="link-quiet" href="#downloads">
+      <a class="link-quiet" href={`#${DOWNLOADS_ID}`}>
         Every system and what it needs <Icon icon={faArrowRight} />
       </a>
     </section>
@@ -128,10 +128,10 @@ const SETTINGS = [
         each one does. Every work in the gallery lists the ones it was made with.
       </p>
       <p>
-        Memory is the limit. On an 8 GB laptop card, a 400 × 400 dream with the default models fits;
-        RN50x4, RN50x16, RN50x64 and ViT-L/14 do not, even at 256 × 256. Each critic judging along
-        adds more: an 8 GB card dreams the sketch quality, a 10 GB card the normal one, and the fine
-        one needs 12 GB. The Atelier starts at the finest your card can hold.
+        Memory is the limit. On an 8 GB laptop card, a 400 × 400 dream with the default models fits,
+        but the larger critics need more, even at 256 × 256. Each critic judging along adds more: an
+        8 GB card dreams the sketch quality, a 10 GB card the normal one, and the fine one needs 12
+        GB. The Atelier starts at the finest your card can hold.
       </p>
     </div>
     <dl>

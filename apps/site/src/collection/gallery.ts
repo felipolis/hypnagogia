@@ -6,6 +6,8 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 
 import roomOrder from '$collection/rooms.json';
 
+import type { Recipe } from './recipe';
+
 // Bundled by Vite: each file gets a hashed URL in the built site.
 const videos = import.meta.glob<string>('$collection/media/**/*.mp4', {
   query: '?url',
@@ -19,8 +21,6 @@ const images = import.meta.glob<string>('$collection/media/**/*.webp', {
 });
 
 const MEDIA_PREFIX = '/collection/media/';
-
-export type Recipe = CollectionEntry<'works'>['data'];
 
 export interface Work {
   /** "strange-creatures/a-cat-made-of-clouds" */

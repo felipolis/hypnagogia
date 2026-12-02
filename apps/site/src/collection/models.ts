@@ -29,8 +29,8 @@ const Catalog = z.object({
   perceptors: z.array(Perceptor),
 });
 
-export type Vqgan = z.infer<typeof Vqgan>;
-export type Perceptor = z.infer<typeof Perceptor>;
+type Vqgan = z.infer<typeof Vqgan>;
+type Perceptor = z.infer<typeof Perceptor>;
 
 export const { vqgans, perceptors } = Catalog.parse(catalog);
 

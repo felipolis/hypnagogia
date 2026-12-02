@@ -2,6 +2,7 @@
 import { faArrowLeft, faArrowRight } from '@fortawesome/free-solid-svg-icons';
 import type { GetStaticPaths } from 'astro';
 
+import { dreamCommand } from '../../../collection/command';
 import { getRooms, type Room, type Work } from '../../../collection/gallery';
 import CommandLine from '../../../components/CommandLine.astro';
 import DreamPlayer from '../../../components/DreamPlayer.astro';
@@ -34,13 +35,6 @@ interface Props {
 
 const { room, work, previous, next } = Astro.props;
 const { recipe } = work;
-// The engine's command line, which dreams this work again from the same recipe.
-const command = [
-  `hypnagogia dream "${work.title}"`,
-  `--vqgan ${recipe.vqgan} --perceptor ${recipe.perceptors.join(' ')}`,
-  `--size ${String(recipe.width)}x${String(recipe.height)} --iterations ${String(recipe.iterations)}`,
-  `--seed ${String(recipe.seed)} --out dream`,
-].join(' \\\n  ');
 ---
 
 <Page
@@ -79,7 +73,10 @@ const command = [
       </a>
       <details>
         <summary>Or from a terminal</summary>
-        <CommandLine label="With the engine's command line" command={command} />
+        <CommandLine
+          label="With the engine's command line, in a clone of the repository"
+          command={dreamCommand(recipe)}
+        />
       </details>
     </section>
 

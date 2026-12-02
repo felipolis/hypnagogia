@@ -13,8 +13,10 @@ interface Props {
 const { work } = Astro.props;
 const { recipe } = work;
 const painter = vqgan(recipe.vqgan);
-const columns = recipe.width / painter.pieceSize;
-const rows = recipe.height / painter.pieceSize;
+// Whole pieces only, as the engine lays out its grid: a side that is not a multiple of the
+// piece size loses the remainder.
+const columns = Math.floor(recipe.width / painter.pieceSize);
+const rows = Math.floor(recipe.height / painter.pieceSize);
 ---
 
 <figure class="codebook">

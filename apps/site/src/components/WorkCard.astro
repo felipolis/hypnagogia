@@ -15,13 +15,8 @@ const { recipe } = work;
 
 <a class="card" href={`/gallery/${work.room}/${work.slug}/`} data-dream>
   <div class="frame" style={`aspect-ratio: ${String(recipe.width)} / ${String(recipe.height)}`}>
-    <img
-      src={work.image}
-      alt={work.title}
-      width={recipe.width}
-      height={recipe.height}
-      loading="lazy"
-    />
+    {/* The title below names the link; the picture would only say it twice. */}
+    <img src={work.image} alt="" width={recipe.width} height={recipe.height} loading="lazy" />
     <video src={work.video} muted playsinline loop preload="none" aria-hidden="true"></video>
   </div>
   <p class="title">{work.title}</p>

@@ -2,7 +2,7 @@
 import type { Platform } from '@hypnagogia/releases';
 
 /** What the browser says about the system it runs on. */
-export interface SystemHints {
+interface SystemHints {
   userAgent: string;
   /** `navigator.userAgentData.platform`, where the browser has it. */
   platform?: string | undefined;

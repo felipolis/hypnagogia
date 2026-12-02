@@ -18,7 +18,10 @@ const { label, command } = Astro.props;
   </p>
   <pre><code data-command>{command}</code></pre>
   <button class="copy" type="button" data-copy-command>
-    <Icon icon={faCopy} /> <span data-copy-label>Copy</span>
+    <Icon icon={faCopy} />{' '}
+    <span data-copy-label aria-live="polite">
+      Copy
+    </span>
   </button>
 </div>
 

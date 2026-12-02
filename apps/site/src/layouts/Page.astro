@@ -10,23 +10,29 @@ import type { Work } from '../collection/gallery';
 import Haze from '../components/Haze.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import { DESCRIPTION, NAME, TAGLINE } from '../site';
+import { DESCRIPTION, NAME, TAGLINE, THEME_COLOR } from '../site';
 
 interface Props {
   /** The page's own title; the home page leaves it out. */
   title?: string;
   description?: string;
-  /** The works whose colours tint the haze behind the page; the featured ones by default. */
+  /**
+   * The works of the page, most important first: their colours tint the haze behind it, and
+   * the first is its picture when a link to it is shared. The featured ones by default.
+   */
   haze?: Work[];
 }
 
 const { title, description = DESCRIPTION, haze = await getWorks(FEATURED) } = Astro.props;
 const FAVICON_SIZE = 64;
 const TOUCH_ICON_SIZE = 180;
+/** Where the skip link leads: past the header, to the page's own content. */
+const CONTENT_ID = 'content';
 const favicon = await getImage({ src: icon, width: FAVICON_SIZE, format: 'png' });
 const touchIcon = await getImage({ src: icon, width: TOUCH_ICON_SIZE, format: 'png' });
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const fullTitle = title ? `${title} · ${NAME}` : `${NAME} · ${TAGLINE}`;
+const [preview] = haze;
 ---
 
 <!doctype html>
@@ -36,13 +42,22 @@ const fullTitle = title ? `${title} · ${NAME}` : `${NAME} · ${TAGLINE}`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <!-- The design system's --color-night; a meta tag cannot read a CSS variable. -->
-    <meta name="theme-color" content="#0d0a1c" />
+    <meta name="theme-color" content={THEME_COLOR} />
     <link rel="canonical" href={canonical} />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={NAME} />
     <meta property="og:url" content={canonical} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
+    {preview && (
+      <>
+        <meta property="og:image" content={new URL(preview.image, Astro.site).href} />
+        <meta property="og:image:width" content={String(preview.recipe.width)} />
+        <meta property="og:image:height" content={String(preview.recipe.height)} />
+        <meta property="og:image:alt" content={preview.title} />
+      </>
+    )}
+    <meta name="twitter:card" content={preview ? 'summary_large_image' : 'summary'} />
     <link rel="icon" type="image/png" href={favicon.src} />
     <link rel="apple-touch-icon" href={touchIcon.src} />
     <!-- Reveal animations only hide content once scripts can show it again. -->
@@ -51,9 +66,12 @@ const fullTitle = title ? `${title} · ${NAME}` : `${NAME} · ${TAGLINE}`;
     </script>
   </head>
   <body>
+    <a class="skip" href={`#${CONTENT_ID}`}>
+      Skip to the content
+    </a>
     <Haze works={haze} />
     <SiteHeader />
-    <main>
+    <main id={CONTENT_ID}>
       <slot />
     </main>
     <SiteFooter />
@@ -64,3 +82,28 @@ const fullTitle = title ? `${title} · ${NAME}` : `${NAME} · ${TAGLINE}`;
     </script>
   </body>
 </html>
+
+<style>
+  /* Out of sight until a keyboard reaches it, then over the header it skips. */
+  .skip {
+    position: fixed;
+    top: var(--space-3);
+    left: var(--gutter);
+    z-index: calc(var(--layer-header) + 1);
+    padding: var(--space-2) var(--space-5);
+    border-radius: var(--radius-full);
+    background: var(--color-action);
+    color: var(--color-on-action);
+    font-weight: var(--weight-semibold);
+    text-decoration: none;
+  }
+
+  .skip:not(:focus) {
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

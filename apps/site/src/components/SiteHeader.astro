@@ -72,7 +72,9 @@ const current = Astro.url.pathname;
     height: 100%;
   }
 
+  /* The way home never gives up its room; the pages wrap to a second line instead. */
   .brand {
+    flex: none;
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
@@ -88,7 +90,9 @@ const current = Astro.url.pathname;
 
   ul {
     display: flex;
-    gap: var(--space-8);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0 var(--space-8);
     padding: 0;
     list-style: none;
   }
@@ -112,7 +116,7 @@ const current = Astro.url.pathname;
     }
 
     ul {
-      gap: var(--space-4);
+      column-gap: var(--space-4);
       font-size: var(--text-sm);
     }
   }

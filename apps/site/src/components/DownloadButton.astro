@@ -38,9 +38,9 @@ import Icon from './Icon.astro';
 </a>
 
 <script>
-  import { wireDownloads } from '../scripts/download';
+  import { wireDownloadButtons } from '../scripts/download';
 
-  wireDownloads().catch((error: unknown) => {
+  wireDownloadButtons().catch((error: unknown) => {
     // GitHub is unreachable or rate-limited, or nothing is released yet: the links keep
     // opening the release page.
     console.warn('Could not read the latest release.', error);

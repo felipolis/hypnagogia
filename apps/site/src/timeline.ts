@@ -4,7 +4,7 @@
  * month, so does the entry.
  */
 
-export interface Moment {
+interface Moment {
   /** As a reader sees it: "17 December 2020", "April 2021". */
   when: string;
   /** The same date for `<time datetime>`, only as precise as `when`. */

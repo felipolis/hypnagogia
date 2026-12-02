@@ -1,28 +1,24 @@
 ---
 /**
  * A Font Awesome icon, drawn as inline SVG at build time: no script and no
- * stylesheet reach the visitor. It takes the colour of the text around it.
+ * stylesheet reach the visitor. It takes the colour of the text around it, and is hidden
+ * from screen readers: every icon here sits beside words that say the same.
  */
 import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
 
 interface Props {
   icon: IconDefinition;
-  /** Read by screen readers; leave it out when text beside it says the same. */
-  label?: string;
-  class?: string;
 }
 
-const { icon, label, class: className } = Astro.props;
+const { icon } = Astro.props;
 const [width, height, , , path] = icon.icon;
 const paths = Array.isArray(path) ? path : [path];
 ---
 
 <svg
-  class:list={['icon', className]}
+  class="icon"
   viewBox={`0 0 ${String(width)} ${String(height)}`}
-  role={label ? 'img' : undefined}
-  aria-label={label}
-  aria-hidden={label ? undefined : 'true'}
+  aria-hidden="true"
   focusable="false"
 >
   {paths.map((d) => (
@@ -33,7 +29,7 @@ const paths = Array.isArray(path) ? path : [path];
 <style>
   .icon {
     flex: none;
-    width: var(--icon-size, var(--size-icon));
-    height: var(--icon-size, var(--size-icon));
+    width: var(--size-icon);
+    height: var(--size-icon);
   }
 </style>

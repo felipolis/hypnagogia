@@ -20,7 +20,13 @@ if (!scrubbed || !gridded || !cut) {
   throw new Error('How it works needs its three works.');
 }
 const COMPARISON_ROOM = 'comparison';
-const comparison = (await getRooms()).find((room) => room.id === COMPARISON_ROOM)?.works ?? [];
+const comparisonRoom = (await getRooms()).find((room) => room.id === COMPARISON_ROOM);
+if (!comparisonRoom) {
+  throw new Error(
+    `How it works compares the room ${COMPARISON_ROOM}, which is not in the gallery.`,
+  );
+}
+const comparison = comparisonRoom.works;
 ---
 
 <Page

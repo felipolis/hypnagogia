@@ -50,6 +50,9 @@ async function cycle(figure: HTMLElement, dreams: Dream[]): Promise<void> {
   if (!video || !typed) {
     throw new Error('A prompt dream is missing part of its markup.');
   }
+  // The markup loads nothing, so visitors who keep things still never download the video;
+  // the first one now loads while its prompt is typed.
+  video.preload = 'auto';
   for (let index = 0; ; index = (index + 1) % dreams.length) {
     const dream = dreams[index];
     if (!dream) {
