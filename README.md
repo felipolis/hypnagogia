@@ -78,7 +78,7 @@ The list lives in [`engine/src/hypnagogia_engine/catalog.json`](engine/src/hypna
 
 ### In Colab
 
-[`engine/notebooks/atelier.ipynb`](https://colab.research.google.com/github/felipolis/hypnagogia/blob/main/engine/notebooks/atelier.ipynb) installs the engine from this repository and dreams on Colab's GPU, showing the image as it forms, with the same models and settings as everywhere else. Its steps follow the desktop Atelier: describe the dream (prompt, shape and quality), open the lab for the painter, the critics and every 2021 setting, dream, and load a kept `recipe.json` to dream it again, seed and all (a recipe at a size the atelier does not offer, such as the collection's 256x256 works, is dreamed at the nearest of its three shapes). The large CLIPs need more than 8 GB of GPU memory; Colab's paid GPUs, such as the A100, have plenty, though `rn50x64` with 64 cutouts needs the 80 GB A100.
+[`engine/notebooks/atelier.ipynb`](https://colab.research.google.com/github/felipolis/hypnagogia/blob/main/engine/notebooks/atelier.ipynb) installs the engine from this repository and dreams on Colab's GPU, showing the image as it forms, with the same models and settings as everywhere else. Its steps follow the desktop Atelier: describe the dream (prompt, shape and quality), open the lab for the painter, the critics and every 2021 setting, dream, and load a kept `recipe.json` to dream it again, seed and all, at the recipe's own size even when it is not one of the atelier's three shapes. The large CLIPs need more than 8 GB of GPU memory; Colab's paid GPUs, such as the A100, have plenty, though `rn50x64` with 64 cutouts needs the 80 GB A100.
 
 ## The website
 
@@ -101,7 +101,7 @@ A dream needs only a prompt, a shape and one of Text2Art's qualities. The lab op
 
 The app then runs `hypnagogia serve` in the background. The engine reads dream requests as JSON lines on its standard input and answers with events on its standard output: each iteration with a preview, a download's progress, the finished files, or why it failed (`engine/src/hypnagogia_engine/service/messages.py` defines them). A failure ends only that dream, never the engine, and a dream that fails or is cancelled leaves no files behind. Dreams are saved, one folder each with its video and recipe, in the user's Pictures folder unless they pick another.
 
-The Atelier keeps its logs (`atelier.log`, `engine.log` and `install.log`) in the `logs` folder of its data folder; Settings → "Show the logs" opens it. A settings file it cannot read never stops it: it starts with the default settings and Settings offers to reset them. uv is kept in a folder per pinned release, so an Atelier that pins a newer uv installs it on its next run.
+The Atelier keeps its logs (`atelier.log`, `engine.log` and `install.log`) in the `logs` folder of its data folder; Settings → "Show the logs" opens it. A log past 5 MB is kept as `<name>.old` and a new one starts. A settings file it cannot read never stops it: it starts with the default settings and Settings offers to reset them. uv is kept in a folder per pinned release, so an Atelier that pins a newer uv installs it on its next run.
 
 ```sh
 pnpm --filter @hypnagogia/desktop tauri dev
