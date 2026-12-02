@@ -12,7 +12,7 @@ const END = '<!-- /download-guide -->';
 export interface GuideLinks {
   /** Where the first-launch steps are explained. */
   installHelp: string;
-  /** The website, which picks the right file by itself; left out until it is online. */
+  /** The website, which picks the right file by itself; the guide skips it when it is unset. */
   site?: string | undefined;
 }
 

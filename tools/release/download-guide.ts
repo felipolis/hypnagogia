@@ -5,8 +5,10 @@
  *   node tools/release/download-guide.ts
  *
  * Reads GITHUB_REPOSITORY ("owner/name"), GH_TOKEN and RELEASE_ID from the
- * environment, and SITE_URL when the website is online.
+ * environment, and the website's address from SITE_URL when it is set.
  */
+// Imported by path, not as `@hypnagogia/releases`: `tools/` is not a workspace package, so the
+// release job runs this with Node alone, without installing the workspace's dependencies.
 import {
   downloadGuide,
   installersOf,

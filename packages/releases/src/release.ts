@@ -20,23 +20,48 @@ export function versionOf(release: Release): string {
   return release.tag_name.replace(/^v/, '');
 }
 
+const UNEXPECTED_SHAPE = 'GitHub sent a release in an unexpected shape';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseAsset(value: unknown, index: number): ReleaseAsset {
+  if (
+    !isRecord(value) ||
+    typeof value.name !== 'string' ||
+    typeof value.size !== 'number' ||
+    typeof value.browser_download_url !== 'string'
+  ) {
+    throw new Error(`${UNEXPECTED_SHAPE}: its file number ${String(index + 1)} is not a file.`);
+  }
+  return { name: value.name, size: value.size, browser_download_url: value.browser_download_url };
+}
+
 /**
- * Checks that a payload is a release.
+ * Reads a payload as a release, keeping only the parts Hypnagogia reads.
  *
  * @throws when it is something else, such as an error message.
  */
 export function parseRelease(value: unknown): Release {
-  const release = value as Partial<Release> | null;
   if (
-    typeof release !== 'object' ||
-    release === null ||
-    typeof release.tag_name !== 'string' ||
-    typeof release.html_url !== 'string' ||
-    !Array.isArray(release.assets)
+    !isRecord(value) ||
+    typeof value.tag_name !== 'string' ||
+    typeof value.html_url !== 'string' ||
+    !Array.isArray(value.assets)
   ) {
-    throw new Error('GitHub sent a release in an unexpected shape.');
+    throw new Error(`${UNEXPECTED_SHAPE}.`);
   }
-  return release as Release;
+  const { body } = value;
+  if (body !== undefined && body !== null && typeof body !== 'string') {
+    throw new Error(`${UNEXPECTED_SHAPE}: its notes are not text.`);
+  }
+  return {
+    tag_name: value.tag_name,
+    html_url: value.html_url,
+    ...(body === undefined ? {} : { body }),
+    assets: value.assets.map(parseAsset),
+  };
 }
 
 /**

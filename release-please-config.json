@@ -9,7 +9,16 @@
       "bump-minor-pre-major": true,
       "draft": true,
       "force-tag-creation": true,
-      "exclude-paths": ["apps/site", "collection"],
+      "exclude-paths": [
+        "README.md",
+        "apps/site",
+        "collection",
+        "docs",
+        "engine/notebooks",
+        "engine/tests",
+        "packages/releases",
+        "tools/collection"
+      ],
       "extra-files": [
         {
           "type": "toml",
