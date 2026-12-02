@@ -21,6 +21,8 @@ DEVICE = Device(kind=DeviceKind.CPU, name="test", memory_bytes=None)
 WAIT_SECONDS = 10
 # The steps a dream that fails midway dreams first.
 STEPS_BEFORE_FAILING = 2
+# The chunks a model is downloaded in, in the test that cancels its dream meanwhile.
+DOWNLOAD_CHUNKS = 3
 
 
 class FakeDreams:
@@ -158,6 +160,51 @@ def test_a_dream_cancelled_while_its_models_load_never_starts(tmp_path: Path) ->
     events = serve(requests, FakeDreams(gate=gate))
 
     assert of("a", events) == ["cancelled"]
+    assert not (tmp_path / "a").exists()
+
+
+class DownloadingDreams(FakeDreams):
+    """Downloads a model in chunks before dreaming, reporting each as the engine's store does.
+
+    After the first chunk it waits for `go_on`, and sets `reported` to say it got there.
+    """
+
+    def __init__(self, server: Server, reported: threading.Event, go_on: threading.Event) -> None:
+        super().__init__()
+        self.chunks: list[int] = []
+        self._server = server
+        self._reported = reported
+        self._go_on = go_on
+
+    def dream(self, settings: DreamSettings) -> Dream:
+        for done in range(1, DOWNLOAD_CHUNKS + 1):
+            self._server.report_download(done, DOWNLOAD_CHUNKS)
+            self.chunks.append(done)
+            if done == 1:
+                self._reported.set()
+                assert self._go_on.wait(WAIT_SECONDS)
+        return super().dream(settings)
+
+
+def test_a_dream_cancelled_while_a_model_downloads_stops_the_download(tmp_path: Path) -> None:
+    reported = threading.Event()
+    cancel_read = threading.Event()
+
+    def requests() -> Iterator[bytes]:
+        yield line(dream_request("a", tmp_path / "a"))
+        assert reported.wait(WAIT_SECONDS)
+        yield line(cancel_request("a"))
+        # The reader asks for the next line only once it has taken the cancel in.
+        cancel_read.set()
+
+    events = io.StringIO()
+    server = Server(events)
+    dreams = DownloadingDreams(server, reported, cancel_read)
+    server.run(requests(), dreams, DEVICE)
+
+    sent = [json.loads(event) for event in events.getvalue().splitlines()]
+    assert of("a", sent) == ["download", "cancelled"]
+    assert dreams.chunks == [1]
     assert not (tmp_path / "a").exists()
 
 

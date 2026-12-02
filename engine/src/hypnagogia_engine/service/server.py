@@ -51,6 +51,13 @@ MEMORY_MESSAGE = "This dream needs more memory than the graphics card has."
 _logger = logging.getLogger(__name__)
 
 
+class CancelledDownloadError(Exception):
+    """The dream a model was being downloaded for was cancelled, so the download stops.
+
+    What was downloaded stays: the next dream that needs the model resumes from there.
+    """
+
+
 class Dreams(Protocol):
     """Whatever dreams: the engine's `Dreamer`, or a stand-in in tests."""
 
@@ -158,10 +165,17 @@ class Server:
             self._events.flush()
 
     def report_download(self, done: int, total: int) -> None:
-        """Pass a model download's progress on, for the dream that needs the model."""
+        """Pass a model download's progress on, for the dream that needs the model.
+
+        Raises `CancelledDownloadError` once that dream is cancelled: a model can take
+        gigabytes, and a dream let go should not wait for them.
+        """
         dream_id = self._queue.running
-        if dream_id is not None:
-            self.send(DownloadEvent(id=dream_id, done_bytes=done, total_bytes=total))
+        if dream_id is None:
+            return
+        if self._queue.is_cancelled(dream_id):
+            raise CancelledDownloadError
+        self.send(DownloadEvent(id=dream_id, done_bytes=done, total_bytes=total))
 
     def run(self, requests: Iterable[bytes], dreams: Dreams, device: Device) -> None:
         """Serve requests, one JSON object per line, until they end."""
@@ -214,6 +228,9 @@ class Server:
         ran_out = False
         try:
             self._dream(request, dreams)
+        except CancelledDownloadError:
+            self._discard(request)
+            self.send(CancelledEvent(id=request.id))
         except torch.OutOfMemoryError:
             ran_out = True
         except Exception as error:
