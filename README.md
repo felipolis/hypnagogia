@@ -146,8 +146,11 @@ pnpm verify             # every check CI runs
 | `pnpm verify:engine` | The engine's Ruff, mypy and pytest |
 | `pnpm verify:rust` | The Atelier's rustfmt, Clippy and tests |
 | `pnpm format` | Formats the code with Prettier |
+| `pnpm clean:all` | Frees the disk: deletes everything generated or downloaded (see below) |
 
 Each app keeps its own scripts too (`apps/site` and `apps/desktop`); the ones above call them.
+
+Building and dreaming fill the disk: Rust's `target` folder alone can pass 15 GB. `pnpm clean:all` deletes the builds, the installed dependencies, the AI models, the Python the Atelier installed, its logs, and the caches of uv and Tauri (shared with your other projects, which download again what they need). It keeps your dreams, the collection's masters, the Atelier's settings and any `.env` file. Close the Atelier first, and expect the next run to download and compile everything again.
 
 ### Commits and releases
 
@@ -178,6 +181,7 @@ collection/             The gallery: its rooms, the recipe of every work and the
 brand/                  The artwork: the app icon, made in Google Flow
 docs/media/             The screenshots in this README
 tools/
+  clean.ts              Deletes everything generated or downloaded, for `pnpm clean:all`
   collection/           Turns the dreamed masters into the website's media
   release/              Writes the download guide into each release
 ```
